@@ -1,0 +1,1172 @@
+# Telecom KPI glossary — hand-maintained knowledge layer over the generated catalog.
+#
+# Each entry is one canonical KPI. `match` holds regex fragments tested (in file order, first hit wins)
+# against the catalog column name normalised to lower_snake (source + physical name, e.g.
+# "TBF_Establishment_SR(UL+DL)" -> "tbf_establishment_sr_ul_dl"); `tech` limits the entry to the
+# technology of the table, or of the name for city/operator tables (4G_..., L1800_..., U2100_..., 5G_...).
+# `related` lists the KPIs an engineer checks next when this one is bad (used for "why" questions).
+# `phrases` are extra EN/FA wordings users type; they feed the KPI search index (src/semantic/retriever.py).
+# `primary: true` marks headline KPIs that win when a question does not say which variant it means.
+#
+# Loaded by src/semantic/glossary.py. Edit freely; restart the backend afterwards.
+
+version: 1
+entries:
+
+# ---------------------------------------------------------------- 2G (GSM / GPRS / EDGE)
+- id: tbf_establishment_sr
+  name: TBF Establishment Success Rate
+  name_fa: نرخ موفقیت برقراری TBF
+  abbr: [TBF SR, TBF ESR]
+  tech: [2G]
+  match: ['tbf_establish']
+  better: higher
+  definition: Share of GPRS/EDGE Temporary Block Flow setups (uplink + downlink) that succeed; the 2G packet-data accessibility KPI.
+  formula: 100 * successful TBF establishments / TBF establishment attempts
+  related: [tbf_drop, pdch_throughput_2g, edge_share_2g, tch_congestion]
+  phrases: [2g data accessibility, gprs access, دسترسی دیتا 2G, برقراری TBF]
+
+- id: tbf_drop
+  name: TBF Drop Rate
+  name_fa: نرخ افت TBF
+  abbr: [TBF DR]
+  tech: [2G]
+  match: ['tbf_drop']
+  better: lower
+  definition: Share of established GPRS/EDGE Temporary Block Flows released abnormally; the 2G packet-data retainability KPI.
+  formula: 100 * abnormal TBF releases / established TBFs
+  related: [tbf_establishment_sr, rxqual, pdch_throughput_2g]
+  phrases: [2g data drop, gprs drop, افت دیتا 2G, دراپ TBF]
+
+- id: sdcch_access_sr
+  name: SDCCH Access Success Rate
+  name_fa: نرخ موفقیت دسترسی SDCCH
+  abbr: [SDCCH SR]
+  tech: [2G]
+  match: ['sdcch_access']
+  better: higher
+  definition: Share of SDCCH (signalling channel) seizure attempts that succeed; first step of 2G call setup, location update and SMS.
+  formula: 100 * successful SDCCH seizures / SDCCH seizure attempts (often excluding location updates)
+  related: [sdcch_congestion, sdcch_drop, cssr_2g]
+  phrases: [signalling access 2g, دسترسی سیگنالینگ]
+
+- id: sdcch_congestion
+  name: SDCCH Congestion Rate
+  name_fa: نرخ ازدحام SDCCH
+  abbr: [SDCCH Cong]
+  tech: [2G]
+  match: ['sdcch_cong']
+  better: lower
+  definition: Share of SDCCH requests rejected because all signalling channels are busy; points to SDCCH dimensioning or signalling storms.
+  formula: 100 * SDCCH requests failed for lack of resources / SDCCH requests
+  related: [sdcch_access_sr, cssr_2g, sdcch_mht]
+  phrases: [sdcch blocking, signalling congestion, بلاکینگ SDCCH, کانجشن SDCCH]
+
+- id: sdcch_drop
+  name: SDCCH Drop Rate
+  name_fa: نرخ افت SDCCH
+  abbr: [SDCCH DR]
+  tech: [2G]
+  match: ['sdcch_drop']
+  better: lower
+  definition: Share of seized SDCCH channels lost before the procedure completes (radio failure, interference, handover on SDCCH).
+  formula: 100 * SDCCH drops / successful SDCCH seizures
+  related: [rxqual, sdcch_access_sr, cssr_2g]
+  phrases: [signalling drop, افت سیگنالینگ]
+
+- id: sdcch_mht
+  name: SDCCH Mean Holding Time
+  name_fa: میانگین زمان اشغال SDCCH
+  abbr: [SDCCH MHT]
+  tech: [2G]
+  match: ['sdcch_mht', '(^|_)mht']
+  better: context_dependent
+  definition: Average time an SDCCH stays seized; long holding times reduce SDCCH capacity and raise congestion.
+  formula: SDCCH traffic (Erlang) * period / SDCCH seizures
+  related: [sdcch_congestion]
+  phrases: [holding time, زمان اشغال]
+
+- id: tch_assignment_failure
+  name: TCH Assignment Failure Rate
+  name_fa: نرخ شکست تخصیص TCH
+  abbr: [TCH AFR]
+  tech: [2G]
+  match: ['tch_assign']
+  better: lower
+  definition: Share of traffic-channel assignment attempts that fail during 2G call setup (no free TCH, radio failure, hardware).
+  formula: 100 * failed TCH assignments / TCH assignment attempts
+  related: [tch_congestion, tch_availability, cssr_2g, rxqual]
+  phrases: [assignment failure, شکست تخصیص کانال]
+
+- id: tch_congestion
+  name: TCH Congestion Rate
+  name_fa: نرخ ازدحام TCH
+  abbr: [TCH Cong, TCH Blocking]
+  tech: [2G]
+  match: ['tch_cong']
+  better: lower
+  definition: Share of traffic-channel requests rejected because every TCH is busy; the main 2G voice capacity indicator.
+  formula: 100 * TCH requests blocked / TCH requests
+  related: [cs_traffic_2g, tch_availability, trx_capacity, amr_codec_2g]
+  phrases: [voice blocking, 2g blocking, بلاکینگ صوت, کانجشن TCH, ازدحام صوتی]
+
+- id: tch_availability
+  name: TCH Availability
+  name_fa: دسترس‌پذیری TCH
+  abbr: [TCH Avail]
+  tech: [2G]
+  match: ['tch_availability']
+  better: higher
+  definition: Share of configured traffic channels that were in service; low values mean blocked or faulty TRX / timeslots.
+  formula: 100 * available TCH time / configured TCH time
+  related: [tch_congestion, trx_capacity]
+  phrases: [2g availability, دسترس پذیری 2G]
+
+- id: trx_capacity
+  name: TRX / available TCH count
+  name_fa: تعداد TRX و TCH در دسترس
+  abbr: [TRX]
+  tech: [2G]
+  match: ['(^|_)trx', 'available_tch', 'tch_available']
+  better: context_dependent
+  definition: Installed 2G transceivers or traffic channels available for calls; the capacity behind TCH congestion.
+  formula: count
+  related: [tch_congestion, tch_availability]
+  phrases: [2g capacity, ظرفیت 2G]
+
+- id: cssr_2g
+  name: Call Setup Success Rate (2G voice)
+  name_fa: نرخ موفقیت برقراری تماس 2G
+  abbr: [CSSR]
+  tech: [2G]
+  match: ['cssr', 'voice_call_setup']
+  better: higher
+  definition: Share of 2G voice call attempts that reach an assigned traffic channel; combines SDCCH access and TCH assignment success.
+  formula: SDCCH success rate * (1 - SDCCH drop) * TCH assignment success rate
+  related: [sdcch_access_sr, sdcch_congestion, tch_congestion, tch_assignment_failure]
+  phrases: [call setup, accessibility voice, برقراری تماس, اکسسیبیلیتی صوت]
+
+- id: cdr_2g
+  name: Call Drop Rate (2G voice)
+  name_fa: نرخ افت تماس 2G
+  abbr: [CDR, DCR]
+  tech: [2G]
+  match: ['cdr', 'call_drop', 'drop_call']
+  better: lower
+  definition: Share of established 2G voice calls released abnormally (radio link failure, handover failure, interference).
+  formula: 100 * TCH drops / successful TCH seizures
+  related: [rxqual, ho_sr_2g, tch_congestion, tch_availability]
+  phrases: [dropped calls, drop rate, افت تماس, دراپ کال, قطع تماس]
+
+- id: ho_sr_2g
+  name: Handover Success Rate (2G)
+  name_fa: نرخ موفقیت هنداور 2G
+  abbr: [HOSR, IHSR, OHSR]
+  tech: [2G]
+  match: ['ihsr', 'ohsr', 'handover', '(^|_)ho_']
+  better: higher
+  definition: Share of 2G handovers that succeed (IHSR = incoming, OHSR = outgoing); failures cause call drops at cell borders.
+  formula: 100 * successful handovers / handover attempts
+  related: [cdr_2g, rxqual, tch_congestion]
+  phrases: [handover success, هندآور, جابجایی]
+
+- id: rxqual
+  name: RxQual (2G received quality)
+  name_fa: کیفیت دریافت RxQual
+  abbr: [RxQual]
+  tech: [2G]
+  match: ['rxqual', 'rx_qual']
+  better: context_dependent
+  definition: Share of 2G measurement reports with good received quality (bit error rate classes 0-5), downlink or uplink; low values point to interference.
+  formula: 100 * reports with RxQual 0..5 / all reports
+  related: [cdr_2g, sdcch_drop, ho_sr_2g]
+  phrases: [voice quality 2g, interference 2g, کیفیت صوت 2G, تداخل]
+
+- id: amr_codec_2g
+  name: AMR codec usage (full / half rate)
+  name_fa: سهم کدک AMR تمام‌نرخ / نیم‌نرخ
+  abbr: [AMR FR, AMR HR]
+  tech: [2G]
+  match: ['amrfr', 'amrhr', 'amr_half', 'half_rate', 'amr_full']
+  better: context_dependent
+  definition: Share of 2G voice traffic carried on AMR full-rate or half-rate channels; high half-rate means the cell is saving capacity under load.
+  formula: 100 * AMR (FR or HR) traffic / total TCH traffic
+  related: [tch_congestion, cs_traffic_2g]
+  phrases: [half rate, نیم نرخ]
+
+- id: edge_share_2g
+  name: EDGE share of payload
+  name_fa: سهم EDGE از پیلود
+  abbr: [EDGE share]
+  tech: [2G]
+  match: ['edge_share_']
+  better: higher
+  definition: Share of 2G packet payload carried with EDGE (EGPRS) instead of GPRS coding.
+  formula: 100 * EGPRS payload / total GPRS+EGPRS payload
+  related: [pdch_throughput_2g, tbf_establishment_sr]
+  phrases: [edge ratio, سهم اج]
+
+- id: pdch_throughput_2g
+  name: 2G data throughput (GPRS / EDGE LLC)
+  name_fa: سرعت دیتای 2G
+  abbr: [LLC THR]
+  tech: [2G]
+  match: ['llc', 'egprs', 'gprs', 'thr_dl', 'throughput_2g', 'throughput']
+  better: higher
+  definition: Downlink GPRS/EDGE throughput at the LLC layer, per user or per timeslot (kbps).
+  formula: LLC bits delivered / transfer time
+  related: [edge_share_2g, tbf_drop, rxqual]
+  phrases: [2g speed, edge speed, سرعت 2G]
+
+- id: cs_traffic_2g
+  name: 2G voice traffic (TCH Erlang)
+  name_fa: ترافیک صوتی 2G
+  abbr: [TCH Traffic, Erlang 2G]
+  tech: [2G]
+  match: ['tch_traffic', 'htch', 'erlang', 'cs_traffic']
+  better: context_dependent
+  definition: Carried 2G circuit-switched voice traffic in Erlang (full + half rate TCH).
+  formula: sum of TCH occupancy time / period
+  related: [tch_congestion, amr_codec_2g]
+  phrases: [voice traffic, erlang, ترافیک صوتی, ارلنگ]
+
+- id: payload_2g
+  name: 2G data payload
+  name_fa: پیلود دیتای 2G
+  abbr: [Payload 2G]
+  tech: [2G]
+  match: ['payload', 'edge_shared_payload', 'volume']
+  better: context_dependent
+  definition: GPRS + EDGE data volume carried by 2G (uplink, downlink or both; check the unit, KB or GB).
+  formula: sum of LLC payload
+  related: [pdch_throughput_2g, edge_share_2g]
+  phrases: [2g data volume, حجم دیتای 2G]
+
+# ---------------------------------------------------------------- 3G (UMTS / HSPA)
+- id: rrc_setup_sr_3g
+  name: RRC Connection Setup Success Rate (3G)
+  name_fa: نرخ موفقیت برقراری RRC در 3G
+  abbr: [RRC SR]
+  tech: [3G]
+  match: ['rrc']
+  better: higher
+  definition: Share of 3G RRC connection requests (CS voice or PS data service) that succeed; first stage of 3G accessibility.
+  formula: 100 * RRC connection setup complete / RRC connection requests (repeat-less where stated)
+  related: [rab_congestion_3g, rtwp, cssr_cs_3g, cssr_ps_3g]
+  phrases: [rrc success 3g, برقراری RRC]
+
+- id: hsdpa_rab_setup_sr
+  name: HSDPA RAB Setup Success Rate
+  name_fa: نرخ موفقیت برقراری RAB در HSDPA
+  abbr: [HSDPA SR]
+  tech: [3G]
+  match: ['hsdpa_rab', 'hsdpa_setup']
+  better: higher
+  definition: Share of HSDPA (3G high-speed downlink) radio-bearer setups that succeed.
+  formula: 100 * successful HSDPA RAB setups / HSDPA RAB attempts
+  related: [rab_congestion_3g, hsdpa_drop, cqi]
+  phrases: [hsdpa accessibility]
+
+- id: hsupa_rab_setup_sr
+  name: HSUPA RAB Setup Success Rate
+  name_fa: نرخ موفقیت برقراری RAB در HSUPA
+  abbr: [HSUPA SR]
+  tech: [3G]
+  match: ['hsupa_rab', 'hsupa_setup']
+  better: higher
+  definition: Share of HSUPA (3G high-speed uplink / EUL) radio-bearer setups that succeed.
+  formula: 100 * successful HSUPA RAB setups / HSUPA RAB attempts
+  related: [rtwp, hsupa_drop, rab_congestion_3g]
+  phrases: [hsupa accessibility, eul accessibility]
+
+- id: pch_state_transition_sr
+  name: PCH-to-DCH state transition success rate
+  name_fa: نرخ موفقیت گذار از PCH به DCH
+  abbr: [UP switch SR]
+  tech: [3G]
+  match: ['pch2', 'up_switch', 'statetrans', 'state_trans']
+  better: higher
+  definition: Share of 3G UEs that move successfully from the idle-like PCH/FACH states back to an active DCH/HSPA channel when data resumes.
+  formula: 100 * successful state transitions / transition attempts
+  related: [cssr_ps_3g, rab_congestion_3g]
+  phrases: [state transition, گذار وضعیت]
+
+- id: rab_congestion_3g
+  name: RAB / admission congestion rate (3G)
+  name_fa: نرخ ازدحام RAB در 3G
+  abbr: [RAB Cong]
+  tech: [3G]
+  match: ['congestion', 'due_to_ac', 'rab_setup_fr']
+  better: lower
+  definition: Share of 3G bearer setups rejected for lack of resources (power, codes, CE, Iub) or by admission control.
+  formula: 100 * RAB setups failed for congestion / RAB setup attempts
+  related: [cs_traffic_3g, payload_3g, rtwp, cell_availability]
+  phrases: [3g blocking, 3g congestion, بلاکینگ 3G, ازدحام 3G]
+
+- id: cssr_cs_3g
+  name: CS Call Setup Success Rate (3G voice)
+  name_fa: نرخ موفقیت برقراری تماس صوتی 3G
+  abbr: [CS CSSR, Voice CSSR]
+  tech: [3G]
+  match: ['cs_cssr', 'voice_call_setup', 'cs_setup_success', 'cs_rab', 'csamr', 'cs_multi_rab']
+  better: higher
+  definition: Share of 3G voice (CS AMR) call attempts that obtain both an RRC connection and a CS radio access bearer.
+  formula: RRC setup success (CS) * CS RAB setup success
+  related: [rrc_setup_sr_3g, rab_congestion_3g, rtwp, amr_cdr_3g]
+  phrases: [3g voice accessibility, برقراری تماس 3G, اکسسیبیلیتی صوت 3G]
+
+- id: cssr_ps_3g
+  name: PS Call Setup Success Rate (3G data)
+  name_fa: نرخ موفقیت برقراری سرویس دیتای 3G
+  abbr: [PS CSSR]
+  tech: [3G]
+  match: ['ps_cssr', 'packet_service_setup', 'ps_setup_success', 'ps_r99_rab', 'ps_rab', 'r99_setup', 'ps_multi_rab', 'rab_setup_and_access', 'packet_session_fail']
+  better: higher
+  definition: Share of 3G packet-data session attempts that obtain both an RRC connection and a PS radio access bearer (R99 or HSPA).
+  formula: RRC setup success (PS) * PS RAB setup success
+  related: [rrc_setup_sr_3g, rab_congestion_3g, ps_drop_3g, hsdpa_rab_setup_sr]
+  phrases: [3g data accessibility, اکسسیبیلیتی دیتا 3G]
+
+- id: rab_setup_sr_3g
+  name: RAB Setup Success Rate (3G, CS+PS)
+  name_fa: نرخ موفقیت برقراری RAB در 3G
+  abbr: [RAB SR]
+  tech: [3G]
+  match: ['rab_setup', 'rab_establish', 'cs_ps_rab', 'csps_rab']
+  better: higher
+  definition: Share of 3G radio-access-bearer setups (voice and data together) that succeed after the RRC connection.
+  formula: 100 * successful RAB setups / RAB setup attempts
+  related: [rab_congestion_3g, rrc_setup_sr_3g]
+  phrases: [rab success]
+
+- id: amr_cdr_3g
+  name: CS (AMR voice) Call Drop Rate (3G)
+  name_fa: نرخ افت تماس صوتی 3G
+  abbr: [CS CDR, AMR CDR]
+  tech: [3G]
+  match: ['amr_call_drop', 'cs_drop', 'amr_drop']
+  better: lower
+  definition: Share of established 3G voice calls released abnormally.
+  formula: 100 * abnormal CS RAB releases / CS RAB releases
+  related: [soft_ho_3g, irat_ho_3g, rtwp, bler_3g]
+  phrases: [3g voice drop, افت تماس 3G, دراپ صوت 3G]
+
+- id: hsdpa_drop
+  name: HSDPA Drop Rate
+  name_fa: نرخ افت HSDPA
+  abbr: [HSDPA CDR]
+  tech: [3G]
+  match: ['hsdpa_cdr', 'hsdpa_call_drop', 'hsdpa_drop']
+  better: lower
+  definition: Share of HSDPA sessions released abnormally.
+  formula: 100 * abnormal HSDPA releases / HSDPA releases
+  related: [hsdpa_cell_change, cqi, rab_congestion_3g]
+  phrases: [hsdpa drop]
+
+- id: hsupa_drop
+  name: HSUPA Drop Rate
+  name_fa: نرخ افت HSUPA
+  abbr: [HSUPA CDR]
+  tech: [3G]
+  match: ['hsupa_cdr', 'hsupa_call_drop', 'hsupa_drop']
+  better: lower
+  definition: Share of HSUPA (EUL) sessions released abnormally.
+  formula: 100 * abnormal HSUPA releases / HSUPA releases
+  related: [rtwp, hsupa_rab_setup_sr]
+  phrases: [hsupa drop, eul drop]
+
+- id: ps_drop_3g
+  name: PS Call Drop Rate (3G data)
+  name_fa: نرخ افت سرویس دیتای 3G
+  abbr: [PS CDR]
+  tech: [3G]
+  match: ['ps_call_drop', 'ps_drop', 'r99_call_drop', 'r99_drop', 'packet_session_drop', 'abnormrel', 'norab', 'systemrabrelease']
+  better: lower
+  definition: Share of 3G packet-data bearers (R99 / HSPA) released abnormally.
+  formula: 100 * abnormal PS RAB releases / PS RAB releases
+  related: [hsdpa_drop, cqi, rtwp, soft_ho_3g]
+  phrases: [3g data drop, افت دیتا 3G]
+
+- id: soft_ho_3g
+  name: Soft / softer handover success rate (3G)
+  name_fa: نرخ موفقیت سافت هندآور 3G
+  abbr: [SHO SR]
+  tech: [3G]
+  match: ['soft']
+  better: higher
+  definition: Share of 3G soft and softer handover (active-set update) procedures that succeed.
+  formula: 100 * successful active-set updates / attempts
+  related: [amr_cdr_3g, ps_drop_3g]
+  phrases: [soft handover, سافت هندآور]
+
+- id: hsdpa_cell_change
+  name: HSDPA serving cell change success rate
+  name_fa: نرخ موفقیت تغییر سلول سرویس HSDPA
+  abbr: [HS CC SR]
+  tech: [3G]
+  match: ['hsdpa_cell_change']
+  better: higher
+  definition: Share of HSDPA serving-cell changes that succeed as the user moves.
+  formula: 100 * successful HS-DSCH cell changes / attempts
+  related: [hsdpa_drop, soft_ho_3g]
+  phrases: [hs cell change]
+
+- id: irat_ho_3g
+  name: Inter-RAT handover success rate (3G to 2G)
+  name_fa: نرخ موفقیت هندآور بین‌فناوری 3G به 2G
+  abbr: [IRAT HOSR]
+  tech: [3G]
+  match: ['irat', 'inter_sys', 'inter_rat']
+  better: higher
+  definition: Share of 3G-to-2G handovers (mostly voice at 3G coverage edge) that succeed.
+  formula: 100 * successful IRAT handovers / attempts
+  related: [amr_cdr_3g, cell_availability]
+  phrases: [irat, 3g to 2g handover, هندآور به 2G]
+
+- id: interfreq_ho_3g
+  name: Inter-frequency handover success rate (3G)
+  name_fa: نرخ موفقیت هندآور بین‌فرکانسی 3G
+  abbr: [IFHO SR]
+  tech: [3G]
+  match: ['inter_freq', 'interfrequency', 'inter_carrier', 'inter_frequency', 'hardhandover']
+  better: higher
+  definition: Share of 3G hard handovers between carriers (e.g. U2100 <-> U900) that succeed.
+  formula: 100 * successful inter-frequency handovers / attempts
+  related: [amr_cdr_3g, ps_drop_3g]
+  phrases: [inter frequency handover, هندآور بین فرکانسی]
+
+- id: rtwp
+  name: RTWP / uplink RSSI (3G uplink interference)
+  name_fa: توان کل پهن‌باند دریافتی (RTWP)
+  abbr: [RTWP]
+  tech: [3G]
+  match: ['rtwp', 'rssi']
+  better: lower
+  definition: Received total wideband power at the 3G NodeB in dBm; a high value (above about -95 dBm) means uplink interference or heavy uplink load.
+  formula: average of RTWP measurements (dBm)
+  related: [rrc_setup_sr_3g, hsupa_drop, amr_cdr_3g]
+  phrases: [uplink interference, noise rise, تداخل آپلینک, نویز]
+
+- id: bler_3g
+  name: BLER (3G block error rate)
+  name_fa: نرخ خطای بلوک BLER
+  abbr: [BLER]
+  tech: [3G]
+  match: ['bler']
+  better: lower
+  definition: Share of transport blocks received in error on 3G voice / R99 bearers; high BLER degrades voice quality and causes drops.
+  formula: 100 * erroneous blocks / received blocks
+  related: [amr_cdr_3g, rtwp]
+  phrases: [block error, voice quality 3g, کیفیت صوت 3G]
+
+- id: nack_3g
+  name: HSDPA NACK ratio
+  name_fa: نسبت NACK در HSDPA
+  abbr: [NACK]
+  tech: [3G]
+  match: ['nack', '(^|_)nak']
+  better: lower
+  definition: Share of HSDPA transmissions negatively acknowledged by the UE (retransmissions); reflects radio quality.
+  formula: 100 * NACK / (ACK + NACK)
+  related: [cqi, hsdpa_user_thr]
+  phrases: [retransmission, ری ترنسمیشن]
+
+- id: hsdpa_user_thr
+  name: HSDPA user throughput (3G downlink)
+  name_fa: سرعت کاربر HSDPA
+  abbr: [HSDPA UT]
+  tech: [3G]
+  match: ['hsdpa_user', 'hs_user', 'hsdpa.*user_throughput', 'user_throughput', 'throughput_hs_dc']
+  better: higher
+  definition: Average 3G downlink speed per active HSDPA user (single + dual carrier), Mbps or kbps.
+  formula: HSDPA user bits / active user time
+  related: [cqi, nack_3g, users_3g, rab_congestion_3g]
+  phrases: [3g speed, 3g download speed, سرعت 3G, تروپوت 3G]
+
+- id: hsupa_user_thr
+  name: HSUPA user throughput (3G uplink)
+  name_fa: سرعت آپلود کاربر HSUPA
+  abbr: [HSUPA UT]
+  tech: [3G]
+  match: ['hsupa_user', 'hsupa.*user']
+  better: higher
+  definition: Average 3G uplink speed per active HSUPA (EUL) user.
+  formula: HSUPA user bits / active user time
+  related: [rtwp, hsupa_drop]
+  phrases: [3g upload speed, سرعت آپلود 3G]
+
+- id: hsdpa_cell_thr
+  name: HSDPA cell throughput (3G downlink)
+  name_fa: تروپوت سلول HSDPA
+  abbr: [HS cell THR]
+  tech: [3G]
+  match: ['hs_dsch', 'hsdpa.*cell', 'hsdpa_scheduling']
+  better: higher
+  definition: Downlink HSDPA throughput of the whole cell while scheduling users (capacity view, not per user).
+  formula: cell HSDPA bits / scheduled time
+  related: [hsdpa_user_thr, cqi, users_3g]
+  phrases: [3g cell throughput]
+
+- id: hsupa_cell_thr
+  name: HSUPA cell throughput (3G uplink)
+  name_fa: تروپوت سلول HSUPA
+  abbr: [EUL cell THR]
+  tech: [3G]
+  match: ['hsupa', 'eul', 'mace']
+  better: higher
+  definition: Uplink HSUPA (EUL) throughput of the whole cell.
+  formula: cell HSUPA bits / active time
+  related: [rtwp, hsupa_user_thr]
+  phrases: [3g uplink cell throughput]
+
+- id: cqi
+  name: CQI (channel quality indicator)
+  name_fa: شاخص کیفیت کانال CQI
+  abbr: [CQI]
+  tech: [3G, 4G, 5G]
+  match: ['^(?!.*pucch).*cqi']
+  better: higher
+  primary: true
+  definition: Average downlink channel quality reported by UEs (3G 0-30, LTE/NR 0-15); low CQI means poor SINR (interference or weak coverage) and forces low-rate coding.
+  formula: average of reported CQI values (or share of reports above a threshold, e.g. CQI > 20 in 3G)
+  related: [user_thr_dl_4g, prb_util_dl, timing_advance, sinr]
+  phrases: [channel quality, radio quality, کیفیت کانال, کیفیت رادیویی]
+
+- id: users_3g
+  name: Attached / active PDP users (3G)
+  name_fa: تعداد کاربران 3G
+  abbr: [PDP users]
+  tech: [3G]
+  match: ['iu_max', 'attached_user', 'pdp']
+  better: context_dependent
+  definition: Maximum attached users or active PDP contexts on the 3G core interface (RNC level).
+  formula: max of sampled counts
+  related: [payload_3g, rab_congestion_3g]
+  phrases: [3g users, کاربران 3G]
+
+- id: hs_share_3g
+  name: HSPA share of 3G payload
+  name_fa: سهم HSPA از پیلود 3G
+  abbr: [HS share]
+  tech: [3G]
+  match: ['hs_share']
+  better: higher
+  definition: Share of 3G packet payload carried on HSPA instead of R99 bearers.
+  formula: 100 * HSPA payload / total PS payload
+  related: [hsdpa_user_thr, payload_3g]
+  phrases: [hspa ratio]
+
+- id: cs_traffic_3g
+  name: 3G voice traffic (CS Erlang)
+  name_fa: ترافیک صوتی 3G
+  abbr: [CS Erlang 3G]
+  tech: [3G]
+  match: ['cs_traffic', 'cs_erlang', 'cstraffic', 'erlang', 'traffic24h']
+  better: context_dependent
+  definition: Carried 3G circuit-switched voice traffic in Erlang (U2100 + U900; "best cell" variants count each call once).
+  formula: sum of CS RAB occupancy time / period
+  related: [rab_congestion_3g, amr_cdr_3g]
+  phrases: [3g voice traffic, ترافیک صوتی 3G, ارلنگ 3G]
+
+- id: payload_per_carrier_3g
+  name: 3G payload per carrier
+  name_fa: پیلود 3G به ازای هر کریر
+  abbr: [Payload/carrier]
+  tech: [3G]
+  match: ['per_carrier']
+  better: context_dependent
+  definition: 3G data payload divided by the number of carriers; a load-per-resource view for capacity planning.
+  formula: PS payload (GB) / carriers
+  related: [payload_3g, rab_congestion_3g]
+  phrases: [load per carrier]
+
+- id: payload_3g
+  name: 3G data payload
+  name_fa: پیلود دیتای 3G
+  abbr: [PS payload 3G]
+  tech: [3G]
+  match: ['payload', 'ps_volume', 'ps_traffic', 'ps_.*payload', 'traffic', 'volume']
+  better: context_dependent
+  definition: 3G packet-data volume (R99 + HSPA), uplink, downlink or total, usually in GB.
+  formula: sum of PS bytes / 10^9
+  related: [hsdpa_user_thr, rab_congestion_3g, users_3g]
+  phrases: [3g data volume, 3g traffic, حجم دیتای 3G, ترافیک دیتای 3G]
+
+# ---------------------------------------------------------------- 4G (LTE)
+- id: s1_signalling_sr
+  name: S1 signalling setup success rate
+  name_fa: نرخ موفقیت برقراری سیگنالینگ S1
+  abbr: [S1 SR]
+  tech: [4G]
+  match: ['s1signal', 's1_signal']
+  better: higher
+  definition: Share of UE-associated S1 signalling connections (eNodeB to MME) set up successfully; part of LTE accessibility.
+  formula: 100 * S1 connection establish successes / attempts
+  related: [rrc_setup_sr_4g, erab_setup_sr]
+  phrases: [s1 setup]
+
+- id: rrc_setup_sr_4g
+  name: RRC Connection Setup Success Rate (4G)
+  name_fa: نرخ موفقیت برقراری RRC در 4G
+  abbr: [RRC SR]
+  tech: [4G, 5G]
+  match: ['rrc_connection_setup', 'rrc_setup', 'rrc_estab']
+  better: higher
+  definition: Share of LTE RRC connection requests that succeed; first stage of 4G accessibility (failures come from congestion, licence limits or poor coverage).
+  formula: 100 * RRC connection setup complete / RRC connection requests (re-attempts excluded where stated)
+  related: [rrc_license_limit_4g, users_4g, cqi, timing_advance]
+  phrases: [rrc success, برقراری RRC]
+
+- id: endc_setup_sr
+  name: EN-DC / SgNB addition success rate (5G NSA)
+  name_fa: نرخ موفقیت افزودن 5G (EN-DC)
+  abbr: [EN-DC SR, SgNB Add SR]
+  tech: [4G, 5G]
+  match: ['endc_setup', 'endcsetup', 'en_dc', 'sgnb_add', 'nsadc_sgnb_add', 'nsadc_drb_add', 'scg_setup']
+  better: higher
+  definition: Share of attempts to add a 5G NR leg (SgNB / SCG) to an LTE connection that succeed; 5G NSA accessibility.
+  formula: 100 * SgNB addition successes / SgNB addition attempts
+  related: [endc_drop, random_access_5g, users_5g, cell_availability]
+  phrases: [5g accessibility, 5g setup, برقراری 5G, اکسسیبیلیتی 5G]
+
+- id: erab_setup_sr
+  name: E-RAB Setup Success Rate
+  name_fa: نرخ موفقیت برقراری E-RAB
+  abbr: [E-RAB SR, ERAB SSR]
+  tech: [4G]
+  match: ['e_rab_setup', 'erab_setup', 'e_rab_accessibility', 'erab_estab', 'e_rab_attach', 'initial_e_rab']
+  better: higher
+  primary: true
+  definition: Share of LTE data bearer (E-RAB) setups that succeed after the RRC connection; core of LTE service accessibility.
+  formula: 100 * E-RAB setup successes / E-RAB setup attempts
+  related: [rrc_setup_sr_4g, prb_util_dl, users_4g, rrc_license_limit_4g]
+  phrases: [bearer setup, accessibility 4g, اکسسیبیلیتی 4G, دسترسی پذیری سرویس]
+
+- id: cssr_4g
+  name: LTE Service / Call Setup Success Rate
+  name_fa: نرخ موفقیت برقراری سرویس 4G
+  abbr: [LTE CSSR]
+  tech: [4G]
+  match: ['cssr', 'service_success']
+  better: higher
+  definition: End-to-end LTE accessibility = RRC setup success x S1 signalling success x E-RAB setup success.
+  formula: RRC SR * S1 SR * E-RAB SR
+  related: [rrc_setup_sr_4g, erab_setup_sr, rrc_license_limit_4g]
+  phrases: [4g call setup, برقراری سرویس 4G]
+
+- id: rrc_license_limit_4g
+  name: RRC user-licence limit hits (4G)
+  name_fa: محدودیت لایسنس کاربر RRC
+  abbr: [UserLic]
+  tech: [4G]
+  match: ['userlic', 'maxrrc', 'user_lic']
+  better: lower
+  definition: Times an LTE cell refused users because the RRC-connected-user licence or maximum was reached; a capacity / licence bottleneck.
+  formula: count of rejections
+  related: [users_4g, rrc_setup_sr_4g, erab_setup_sr]
+  phrases: [license limit, لایسنس]
+
+- id: pucch_congestion
+  name: PUCCH resource congestion (SR / CQI)
+  name_fa: ازدحام منابع PUCCH
+  abbr: [PUCCH Cong]
+  tech: [4G]
+  match: ['pucch.*cong']
+  better: lower
+  definition: Times LTE UEs could not get PUCCH resources for scheduling requests or CQI reporting; appears with many connected users.
+  formula: count of congestion events
+  related: [users_4g, rrc_setup_sr_4g]
+  phrases: [pucch congestion]
+
+- id: erab_drop
+  name: E-RAB Drop Rate (4G call drop)
+  name_fa: نرخ افت E-RAB (افت 4G)
+  abbr: [E-RAB DR, CDR]
+  tech: [4G]
+  match: ['e_rab_drop', 'erab_drop', 'call_drop', 'drop']
+  better: lower
+  primary: true
+  definition: Share of established LTE data bearers released abnormally (radio link failure, handover failure, congestion pre-emption).
+  formula: 100 * abnormal E-RAB releases / (normal + abnormal E-RAB releases)
+  related: [ho_sr_4g, cqi, timing_advance, rssi_ul_4g]
+  phrases: [4g drop, retainability, افت 4G, دراپ 4G, ریتینابیلیتی]
+
+- id: csfb
+  name: CSFB success rate (voice fallback from LTE)
+  name_fa: نرخ موفقیت CSFB
+  abbr: [CSFB SR]
+  tech: [4G]
+  match: ['csfb']
+  better: higher
+  definition: Share of voice calls started on LTE that fall back successfully to 2G/3G (CS fallback) and set up the call.
+  formula: 100 * successful CSFB call setups / CSFB attempts
+  related: [irat_ho_4g, cssr_cs_3g, cssr_2g]
+  phrases: [cs fallback, فال بک]
+
+- id: irat_ho_4g
+  name: Inter-RAT handover success rate (LTE to 3G/2G)
+  name_fa: نرخ موفقیت هندآور بین‌فناوری از 4G
+  abbr: [IRAT HOSR]
+  tech: [4G]
+  match: ['inter_rat', 'irat']
+  better: higher
+  definition: Share of handovers from LTE to WCDMA or GSM that succeed.
+  formula: 100 * successful IRAT handovers / attempts
+  related: [erab_drop, csfb]
+  phrases: [lte to 3g handover]
+
+- id: ho_sr_4g
+  name: Handover Success Rate (4G)
+  name_fa: نرخ موفقیت هندآور 4G
+  abbr: [HOSR]
+  tech: [4G]
+  match: ['handover', '(^|_)ho_', 'hoout', 'ho_success', 'intra_rat', 'inter_freq', 'interf', 'intraf']
+  better: higher
+  definition: Share of LTE handovers (intra- or inter-frequency, intra- or inter-eNodeB) that succeed; failures drive E-RAB drops at cell borders.
+  formula: 100 * successful handover executions / handover attempts
+  related: [erab_drop, cqi, timing_advance]
+  phrases: [handover, mobility, هندآور, جابجایی, موبیلیتی]
+
+- id: cell_unavailability_duration
+  name: Cell unavailable time
+  name_fa: مدت عدم دسترس‌پذیری سلول
+  abbr: [Unavail time]
+  tech: [4G, 5G]
+  match: ['unvail', 'unavail_duration', 'unavailab']
+  better: lower
+  definition: Seconds per day a cell was out of service (fault or manual blocking).
+  formula: sum of outage seconds
+  related: [cell_availability]
+  phrases: [outage time, downtime, قطعی سلول]
+
+- id: cell_availability
+  name: Cell Availability
+  name_fa: دسترس‌پذیری سلول
+  abbr: [Availability]
+  tech: [3G, 4G, 5G]
+  match: ['availability', 'avail_', 'ran_avail']
+  better: higher
+  primary: true
+  definition: Share of the period a cell was in service. "Include blocking" counts manual (planned) blocking as downtime; "exclude blocking" counts only faults; dump-based variants use configuration snapshots.
+  formula: 100 * (period - outage time) / period
+  related: [cell_unavailability_duration, payload_4g, erab_drop]
+  phrases: [availability, uptime, outage, دسترس پذیری, آویلبیلیتی, قطعی]
+
+- id: spectral_efficiency
+  name: Spectral efficiency
+  name_fa: بازدهی طیفی
+  abbr: [SE]
+  tech: [4G, 5G]
+  match: ['spectral', 'spectoral']
+  better: higher
+  definition: Bits per second per Hz the cell delivers; combines radio quality (CQI/MCS) and load.
+  formula: cell throughput (bps) / bandwidth (Hz)
+  related: [cqi, mcs_5g, cell_thr_dl_4g]
+  phrases: [bps/hz, بازده طیفی]
+
+- id: user_thr_dl_4g
+  name: LTE downlink user throughput
+  name_fa: سرعت دانلود کاربر 4G
+  abbr: [DL UE THR, User THR DL]
+  tech: [4G]
+  match: ['ue_dl_thr', 'user_throughput_dl', 'downlink_user', 'dl_user', 'qci9_dl']
+  better: higher
+  primary: true
+  definition: Average downlink speed an active LTE user experiences (PDCP volume / active scheduled time), the main LTE experience KPI. "per 5MHz" variants normalise by bandwidth.
+  formula: DL PDCP volume (excluding the last TTI) / DL active user time
+  related: [prb_util_dl, users_4g, cqi, cell_thr_dl_4g, spectral_efficiency]
+  phrases: [download speed, 4g speed, user throughput, سرعت دانلود, تروپوت کاربر, سرعت اینترنت 4G]
+
+- id: user_thr_ul_4g
+  name: LTE uplink user throughput
+  name_fa: سرعت آپلود کاربر 4G
+  abbr: [UL UE THR]
+  tech: [4G]
+  match: ['ue_ul_thr', 'user_throughput_ul', 'uplink_user', 'ul_user']
+  better: higher
+  definition: Average uplink speed an active LTE user experiences.
+  formula: UL PDCP volume / UL active user time
+  related: [prb_util_ul, rssi_ul_4g, packet_loss_ul]
+  phrases: [upload speed, سرعت آپلود]
+
+- id: cell_thr_dl_4g
+  name: LTE downlink cell throughput
+  name_fa: تروپوت دانلود سلول 4G
+  abbr: [DL Cell THR]
+  tech: [4G]
+  match: ['cell_dl', 'downlink_cell', 'cell_throughput_dl', 'active_cell_throughput_dl', 'cell_throghput_dl', 'dl_cell', 'pdcp_cell_dl', 'average_pdcp_cell_dl']
+  better: higher
+  definition: Downlink throughput of the whole LTE cell while it has data to send (capacity view, shared by all users).
+  formula: DL cell PDCP volume / DL active cell time
+  related: [user_thr_dl_4g, prb_util_dl, cqi]
+  phrases: [cell capacity, تروپوت سلول]
+
+- id: cell_thr_ul_4g
+  name: LTE uplink cell throughput
+  name_fa: تروپوت آپلود سلول 4G
+  abbr: [UL Cell THR]
+  tech: [4G]
+  match: ['cell_ul', 'uplink_cell', 'active_cell_throughput_ul', 'ul_cell', 'pdcp_cell_ul']
+  better: higher
+  definition: Uplink throughput of the whole LTE cell while it receives data.
+  formula: UL cell PDCP volume / UL active cell time
+  related: [user_thr_ul_4g, prb_util_ul, rssi_ul_4g]
+  phrases: [uplink cell capacity]
+
+- id: prb_available
+  name: Available PRBs / resource-block symbols
+  name_fa: PRB در دسترس
+  abbr: [PRB avail]
+  tech: [4G, 5G]
+  match: ['available.*prb', 'prbavail', 'available.*resource_block', 'number_of_available']
+  better: context_dependent
+  definition: Number (or share) of physical resource blocks available for scheduling; reflects bandwidth and configuration.
+  formula: average available PRBs per TTI
+  related: [prb_util_dl, bandwidth]
+  phrases: [available prb]
+
+- id: prb_util_dl
+  name: Downlink PRB utilisation
+  name_fa: اشغال PRB دانلینک
+  abbr: [DL PRB]
+  tech: [4G, 5G]
+  match: ['dl_prb', 'prb.*dl', 'downlink_resource_block', 'dl_resource_block', 'prb_usage.*dl', 'resource_block_utiliz.*dl', 'prb_utilization_rate_dl', 'used_downlink_prb']
+  better: lower
+  primary: true
+  definition: Share of downlink physical resource blocks in use; above about 70-80 % the cell is congested and user throughput falls.
+  formula: 100 * used DL PRBs / available DL PRBs
+  related: [user_thr_dl_4g, users_4g, payload_4g, cqi]
+  phrases: [prb utilization, radio load, congestion, اشغال PRB, بار رادیویی, پی آر بی]
+
+- id: prb_util_ul
+  name: Uplink PRB utilisation
+  name_fa: اشغال PRB آپلینک
+  abbr: [UL PRB]
+  tech: [4G, 5G]
+  match: ['ul_prb', 'uplink_prb', 'prb.*ul', 'uplink_resource_block', 'ul_resource_block', 'prb_usage.*ul']
+  better: lower
+  definition: Share of uplink physical resource blocks in use.
+  formula: 100 * used UL PRBs / available UL PRBs
+  related: [user_thr_ul_4g, rssi_ul_4g]
+  phrases: [uplink load, اشغال آپلینک]
+
+- id: latency
+  name: Downlink latency / delay
+  name_fa: تأخیر (لیتنسی)
+  abbr: [Latency]
+  tech: [4G, 5G]
+  match: ['latency', 'delay']
+  better: lower
+  definition: Average downlink packet delay in the RAN (ms; MAC contention delay in microseconds for 5G).
+  formula: average queueing + transmission delay
+  related: [prb_util_dl, users_4g]
+  phrases: [delay, ping, تاخیر, لیتنسی]
+
+- id: packet_loss_ul
+  name: Uplink packet loss rate (4G)
+  name_fa: نرخ گم‌شدن بسته آپلینک
+  abbr: [UL PLR]
+  tech: [4G]
+  match: ['packet_loss']
+  better: lower
+  definition: Share of uplink PDCP packets lost; matters for VoLTE quality.
+  formula: 100 * lost UL packets / expected UL packets
+  related: [rssi_ul_4g, volte_traffic]
+  phrases: [packet loss, پکت لاس]
+
+- id: users_4g
+  name: RRC connected users (4G)
+  name_fa: تعداد کاربران متصل 4G
+  abbr: [RRC users]
+  tech: [4G]
+  match: ['rrc_connected', 'users', 'no_of_users', 'number_of_users', 'no_user', '(^|_)ues?($|_)', 'connected']
+  better: context_dependent
+  primary: true
+  definition: Average or maximum number of LTE UEs in RRC-connected state per cell or sector; the load behind PRB utilisation and throughput.
+  formula: average (or max) of sampled RRC-connected UEs
+  related: [prb_util_dl, user_thr_dl_4g, rrc_license_limit_4g]
+  phrases: [connected users, active users, کاربران متصل, تعداد کاربر]
+
+- id: rssi_ul_4g
+  name: Uplink RSSI / interference (4G)
+  name_fa: تداخل آپلینک RSSI در 4G
+  abbr: [UL RSSI]
+  tech: [4G]
+  match: ['rssi']
+  better: lower
+  definition: Average received uplink power on PUSCH/PUCCH in dBm; values well above about -110 dBm per PRB indicate external interference or heavy load.
+  formula: average RSSI (dBm)
+  related: [user_thr_ul_4g, erab_drop, packet_loss_ul]
+  phrases: [uplink interference, noise, تداخل, نویز]
+
+- id: timing_advance
+  name: Timing advance (user distance)
+  name_fa: تایمینگ ادونس (فاصله کاربر)
+  abbr: [TA]
+  tech: [4G, 5G]
+  match: ['timing_adv']
+  better: context_dependent
+  definition: Average distance between users and the antenna derived from timing advance (meters); large values mean the cell serves far users (overshooting, coverage holes nearby).
+  formula: average TA * distance per TA step
+  related: [cqi, erab_drop, user_thr_dl_4g]
+  phrases: [coverage distance, overshooting, فاصله کاربر, پوشش]
+
+- id: volte_traffic
+  name: VoLTE traffic (QCI1 Erlang)
+  name_fa: ترافیک VoLTE
+  abbr: [VoLTE Erl]
+  tech: [4G]
+  match: ['volte', 'qci1']
+  better: context_dependent
+  definition: Voice-over-LTE traffic carried on QCI1 bearers, in Erlang.
+  formula: sum of QCI1 bearer time / period
+  related: [packet_loss_ul, erab_drop, csfb]
+  phrases: [volte, voice over lte, ترافیک ولت, صوت 4G]
+
+- id: payload_4g
+  name: 4G data payload
+  name_fa: پیلود دیتای 4G
+  abbr: [Payload 4G, DL/UL volume]
+  tech: [4G]
+  match: ['payload', 'traffic', 'volume', 'vol_gb', 'pdcp_sdu']
+  better: context_dependent
+  primary: true
+  definition: LTE data volume (PDCP), downlink, uplink or total, usually GB. FDD carries phones, TDD (2300 MHz) mostly fixed-wireless modems.
+  formula: sum of PDCP bytes / 10^9
+  related: [user_thr_dl_4g, prb_util_dl, users_4g, cell_availability]
+  phrases: [data traffic, data volume, ترافیک دیتا, حجم داده, پیلود, مصرف دیتا]
+
+# ---------------------------------------------------------------- 5G (NR)
+- id: endc_drop
+  name: SgNB abnormal release / EN-DC drop rate (5G)
+  name_fa: نرخ افت 5G (رهاسازی غیرعادی SgNB)
+  abbr: [SgNB abnormal release, EN-DC drop]
+  tech: [4G, 5G]
+  match: ['endc_drop', 'sgnb_abnorm', 'abnormrel', 'scg_active_radio_resource_retain', 'sgnb_triggered']
+  better: lower
+  definition: Share of 5G NR legs (SgNB / SCG) released abnormally; 5G NSA retainability.
+  formula: 100 * abnormal SgNB releases / SgNB releases
+  related: [pscell_change_5g, noise_interference_5g, endc_setup_sr]
+  phrases: [5g drop, افت 5G, ریتینابیلیتی 5G]
+
+- id: random_access_5g
+  name: Random access success rate (5G)
+  name_fa: نرخ موفقیت دسترسی تصادفی 5G
+  abbr: [RACH SR]
+  tech: [5G]
+  match: ['random_acc', 'random_acess']
+  better: higher
+  definition: Share of NR random-access procedures that succeed; low values point to coverage edge, wrong PRACH settings or uplink interference.
+  formula: 100 * successful RA procedures / RA attempts
+  related: [endc_setup_sr, noise_interference_5g]
+  phrases: [rach]
+
+- id: pscell_change_5g
+  name: PSCell change success rate (5G mobility)
+  name_fa: نرخ موفقیت تغییر PSCell در 5G
+  abbr: [PSCell change SR]
+  tech: [5G]
+  match: ['pscell']
+  better: higher
+  definition: Share of 5G NSA PSCell changes (intra or inter SgNB) that succeed as the user moves.
+  formula: 100 * successful PSCell changes / attempts
+  related: [endc_drop]
+  phrases: [5g handover, هندآور 5G]
+
+- id: noise_interference_5g
+  name: Uplink noise and interference (5G)
+  name_fa: نویز و تداخل آپلینک 5G
+  abbr: [N+I]
+  tech: [5G]
+  match: ['noise', 'interference']
+  better: lower
+  definition: Average uplink noise plus interference per PRB in dBm.
+  formula: average N+I (dBm)
+  related: [sinr, random_access_5g]
+  phrases: [5g interference, تداخل 5G]
+
+- id: sinr
+  name: SINR (PUSCH / PUCCH)
+  name_fa: نسبت سیگنال به تداخل و نویز
+  abbr: [SINR]
+  tech: [5G]
+  match: ['sinr']
+  better: higher
+  definition: Uplink signal-to-interference-plus-noise ratio in dB.
+  formula: average SINR (dB)
+  related: [noise_interference_5g, mcs_5g]
+  phrases: [signal quality]
+
+- id: power_headroom
+  name: Power headroom (5G)
+  name_fa: حاشیه توان ارسال کاربر
+  abbr: [PHR]
+  tech: [5G]
+  match: ['headroom']
+  better: higher
+  definition: Average transmit power the UE still has in reserve (dB); low values mean users at the uplink coverage limit.
+  formula: average PHR (dB)
+  related: [sinr, timing_advance]
+  phrases: [phr]
+
+- id: mcs_5g
+  name: MCS (modulation and coding scheme)
+  name_fa: MCS مدولاسیون و کدینگ
+  abbr: [MCS]
+  tech: [5G, 4G]
+  match: ['mcs']
+  better: higher
+  definition: Average modulation and coding index used on PDSCH/PUSCH; higher MCS means better radio quality and more bits per resource.
+  formula: average MCS index
+  related: [cqi, spectral_efficiency]
+  phrases: [modulation]
+
+- id: mimo_rank_5g
+  name: MIMO rank distribution (5G)
+  name_fa: توزیع رنک MIMO
+  abbr: [Rank]
+  tech: [5G]
+  match: ['rank_']
+  better: higher
+  definition: Share of CSI reports with rank 2, 3 or 4 (number of parallel MIMO layers); higher ranks give higher peak throughput.
+  formula: 100 * reports with rank n / all reports
+  related: [user_thr_dl_5g, cqi]
+  phrases: [mimo layers]
+
+- id: users_5g
+  name: 5G users (EN-DC / SA connected, active UEs)
+  name_fa: تعداد کاربران 5G
+  abbr: [EN-DC users, NR UEs]
+  tech: [5G]
+  match: ['endc_nsa', 'nsa_dc_ues', 'rrc_connected', 'ues', 'ue_contexts', 'users']
+  better: context_dependent
+  definition: Average or maximum number of UEs connected through 5G (NSA EN-DC or SA) or actively scheduled per cell.
+  formula: average (or max) of sampled UE counts
+  related: [prb_util_dl, user_thr_dl_5g]
+  phrases: [5g users, کاربران 5G]
+
+- id: user_thr_dl_5g
+  name: 5G downlink user throughput
+  name_fa: سرعت دانلود کاربر 5G
+  abbr: [NR DL UE THR]
+  tech: [5G]
+  match: ['downlink_mac_user', 'downlink_user', 'user_throughput_dl', 'dl_user']
+  better: higher
+  definition: Average downlink speed per active 5G user (MAC or RLC layer).
+  formula: DL user volume / DL active user time
+  related: [prb_util_dl, cqi, mimo_rank_5g, users_5g]
+  phrases: [5g speed, 5g download, سرعت 5G, تروپوت 5G]
+
+- id: user_thr_ul_5g
+  name: 5G uplink user throughput
+  name_fa: سرعت آپلود کاربر 5G
+  abbr: [NR UL UE THR]
+  tech: [5G]
+  match: ['uplink_mac_user', 'uplink_user', 'user_throughput_ul', 'ul_user']
+  better: higher
+  definition: Average uplink speed per active 5G user.
+  formula: UL user volume / UL active user time
+  related: [prb_util_ul, sinr]
+  phrases: [5g upload]
+
+- id: cell_thr_5g
+  name: 5G cell MAC throughput
+  name_fa: تروپوت سلول 5G
+  abbr: [NR cell THR]
+  tech: [5G]
+  match: ['cell_throughput', 'mac_cell', 'cell_mac']
+  better: higher
+  definition: Downlink or uplink MAC throughput of the whole 5G cell while it carries traffic (capacity view, not per user).
+  formula: cell MAC volume / active cell time
+  related: [user_thr_dl_5g, prb_util_dl]
+  phrases: [5g cell capacity]
+
+- id: payload_5g
+  name: 5G data payload
+  name_fa: پیلود دیتای 5G
+  abbr: [Payload 5G]
+  tech: [5G]
+  match: ['traffic', 'payload', 'volume', 'pmmacvol', 'macvol']
+  better: context_dependent
+  definition: 5G NR data volume at MAC or RLC layer, downlink, uplink or total (GB or TB; check the unit).
+  formula: sum of NR bytes
+  related: [user_thr_dl_5g, users_5g, endc_setup_sr]
+  phrases: [5g traffic, ترافیک 5G, پیلود 5G]
+
+# ---------------------------------------------------------------- any technology / network level
+- id: bandwidth
+  name: Carrier bandwidth (MHz)
+  name_fa: پهنای باند
+  abbr: [BW]
+  match: ['bandwidth']
+  better: context_dependent
+  definition: Configured channel bandwidth of the sector or carrier in MHz; the denominator of payload-per-MHz (PPM).
+  formula: MHz
+  related: [payload_4g, prb_available]
+  phrases: [mhz, پهنای باند]
+
+- id: carrier_count
+  name: Carrier count
+  name_fa: تعداد کریر
+  abbr: [Carriers]
+  match: ['carrier']
+  better: context_dependent
+  definition: Number of carriers (frequency layers) deployed on the site, sector or city.
+  formula: count
+  related: [bandwidth, payload_per_carrier_3g]
+  phrases: [carriers, کریر]
+
+- id: site_sector_count
+  name: Site / sector count (inventory)
+  name_fa: تعداد سایت و سکتور
+  abbr: [Sites, Sectors]
+  match: ['sitecount', 'sectorcount', 'gnodeb_count', 'site_count', 'sector_count']
+  better: context_dependent
+  definition: Number of sites or sectors in service per technology in the area.
+  formula: count
+  related: [carrier_count]
+  phrases: [number of sites, number of cells, cell count, inventory, تعداد سایت, تعداد سکتور, تعداد سلول, تعداد سلول ها]
+
+- id: composite_score
+  name: Composite quality score (RD3 / best cell / KPI aggregation)
+  name_fa: امتیاز ترکیبی کیفیت
+  abbr: [RD3 score]
+  match: ['best_cell_rate', 'kpi_aggregation', 'rd3']
+  better: higher
+  definition: Operator-defined composite scores that combine several 3G KPIs into one rating (percent).
+  formula: weighted combination of KPIs (operator definition)
+  related: []
+  phrases: [score, امتیاز]
+
+- id: voice_traffic_total
+  name: Total voice traffic (all technologies)
+  name_fa: ترافیک صوتی کل
+  abbr: [Erlang total, MErlang]
+  match: ['erlang', 'merl', 'cs_traffic']
+  better: context_dependent
+  definition: Total circuit-switched + VoLTE voice traffic (Erlang, or million Erlang in the operator comparison table).
+  formula: 2G + 3G + VoLTE Erlang
+  related: [volte_traffic, cs_traffic_2g, cs_traffic_3g]
+  phrases: [voice traffic, ترافیک صوتی, ارلنگ, ترافیک صوت]
+
+- id: payload_total
+  name: Total data payload (all technologies)
+  name_fa: پیلود کل دیتا
+  abbr: [Payload]
+  match: ['payload', 'traffic', 'volume']
+  better: context_dependent
+  definition: Data volume summed over technologies (GB, TB or PB; check the unit before mixing).
+  formula: 2G + 3G + 4G + 5G payload
+  related: [payload_4g, payload_5g]
+  phrases: [data traffic, total traffic, ترافیک دیتا, پیلود کل, مصرف دیتا]
+
+- id: user_thr_generic
+  name: User throughput
+  name_fa: سرعت کاربر
+  abbr: [User THR]
+  match: ['throughput', 'thr']
+  better: higher
+  definition: Average speed an active user experiences (check technology, direction and unit).
+  formula: user volume / active time
+  related: [prb_util_dl, cqi]
+  phrases: [speed, سرعت, تروپوت]

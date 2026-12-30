@@ -1,0 +1,967 @@
+catalog:
+  name: operator_comparison_catalog
+  version: 1.0.0
+  generated_from: SYNTHETIC demo data by scripts/make_demo_data.py (seed 2026); not real network data
+  generated_at: '2026-10-25T00:43:12'
+  operators:
+    MTN Irancell:
+      aliases:
+      - mtn
+      - irancell
+      - mtn irancell
+      - ایرانسل
+      - ایران سل
+      - ام تی ان
+      chart_color: '#F2C200'
+    MCI:
+      aliases:
+      - mci
+      - hamrah
+      - hamrah aval
+      - hamrahe aval
+      - همراه اول
+      - همراه
+      - همراه‌اول
+      - ام سی آی
+      chart_color: '#1F5AA6'
+      note: The rest of this database (telecom.* vendor tables, dbo.IRAN_PS_Province_Daily) is MCI.
+  duplicates_merged: 0
+tables:
+- id: mtn_province_daily
+  database_schema: telecom
+  database_table: mtn_province_daily
+  physical_table: telecom.mtn_province_daily
+  source:
+    workbook: MTN.xlsx
+  description: 'MTN Irancell daily KPIs per province for every technology (2G, 3G, 4G FDD, 4G TDD, 5G): CS voice
+    traffic (Erlang), data payload (GB) and DL throughput (kbps).'
+  technology: multi_technology
+  domain: operator_benchmark
+  vendor: multi_vendor
+  operator: MTN Irancell
+  entity_grain: province
+  time_grain: day
+  entity_key:
+  - province
+  analysis_notes:
+  - 'OPERATOR: MTN Irancell only. Everything else in this database (telecom.* vendor tables and dbo.IRAN_PS_Province_Daily)
+    is the MCI network.'
+  - 'Grain: one row per province per day (2024-07-23 onward). Use it for MTN technology mix, trends and history.'
+  - payload_total_gb = payload_2g_gb + payload_3g_gb + payload_4g_fdd_gb + payload_4g_tdd_gb + payload_5g_gb; cs_traffic_total_erl
+    = cs_traffic_2g_erl + cs_traffic_3g_erl + volte_traffic_erl (verified exactly).
+  - 4G FDD = mobile phones, 4G TDD = fixed-wireless modems (TD-LTE). 'MTN 4G throughput' means dl_user_thr_4g_fdd_kbps
+    unless the user says TDD/modem.
+  - 'Throughputs are kbps; divide by 1000 for Mbps. Never SUM or simple-average throughput across provinces or days:
+    SUM(thr*w)/NULLIF(SUM(CASE WHEN thr IS NOT NULL THEN w END),0) with the payload of the same technology as weight
+    w (rows with NULL throughput must not count in the weight).'
+  - Technology share = 100*SUM(tech payload)/NULLIF(SUM(payload_total_gb),0); VoLTE share of voice = 100*SUM(volte_traffic_erl)/NULLIF(SUM(cs_traffic_total_erl),0).
+    Aggregate first, then divide.
+  - 'National MTN totals: SUM over provinces excluding province ''Unknown'' (150 small unmapped rows) unless asked.'
+  - 'quality_flag (NULL = clean): partial_day (fewer than 25 provinces reported), unknown_province, payload_2g_glitch
+    (counter error), low_outlier/high_outlier (below 0.35x / above 3x the province''s 15-day median: partial collection
+    or a real event such as a nationwide outage, e.g. 2025-11-17). Use quality_flag IS NULL for rankings, averages
+    and normal-day trends and say how many rows were excluded; keep flagged days when the user asks about that date
+    or about outages.'
+  dimensions:
+  - name: date
+    physical_column: date
+    source_column: time/Date
+    semantic_role: time
+    description: Day (date, no time part).
+  - name: province
+    physical_column: province
+    source_column: element/Province
+    semantic_role: province
+    description: Province, catalog English spelling (Tehran, Esfahan, Khorasan Razavi, South Khorasan, ...).
+  - name: province_fa
+    physical_column: province_fa
+    source_column: '-'
+    semantic_role: province_name_fa
+    description: Persian province name.
+  - name: province_code
+    physical_column: province_code
+    source_column: '-'
+    semantic_role: province_code
+    description: Two-letter province code (TH, ES, KH, ...).
+  - name: province_source
+    physical_column: province_source
+    source_column: element/Province
+    semantic_role: province_source_spelling
+    description: Spelling in the workbook (ESFEHAN, KHORASAN JONOBI, SISTAN&BALOCHESTAN, Country, unknown).
+  - name: quality_flag
+    physical_column: quality_flag
+    source_column: '-'
+    semantic_role: quality_flag
+    description: NULL when clean; comma-separated data quality flags otherwise.
+  metrics:
+  - name: cs_traffic_total_erl
+    physical_column: cs_traffic_total_erl
+    source_column: Erlang_Total
+    description: MTN Irancell total circuit-switched voice traffic = 2G + 3G + VoLTE (daily Erlang).
+    family: traffic_volume
+    unit: erlang
+    default_aggregation: sum
+    better_when: context_dependent
+    weight_column: ''
+    aliases:
+    - cs traffic
+    - cs traffic total erl
+    - irancell
+    - mtn
+    - mtn irancell
+    - total erlang
+    - voice traffic
+    - ارلنگ کل
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    - ترافیک cs
+    - ترافیک صوتی
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 25432
+      min: 9568.1321
+      max: 1010509.7279
+      mean: 153454.0074
+  - name: cs_traffic_2g_erl
+    physical_column: cs_traffic_2g_erl
+    source_column: Erlang_2G
+    description: MTN Irancell 2G (GSM) voice traffic, Erlang.
+    family: traffic_volume
+    unit: erlang
+    default_aggregation: sum
+    better_when: context_dependent
+    weight_column: ''
+    aliases:
+    - 2g voice
+    - cs traffic 2g erl
+    - gsm erlang
+    - irancell
+    - mtn
+    - mtn irancell
+    - ارلنگ 2g
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 25432
+      min: 4331.3818
+      max: 566569.9667
+      mean: 72180.1943
+  - name: cs_traffic_3g_erl
+    physical_column: cs_traffic_3g_erl
+    source_column: Erlang_3G
+    description: MTN Irancell 3G (UMTS) CS voice traffic, Erlang.
+    family: traffic_volume
+    unit: erlang
+    default_aggregation: sum
+    better_when: context_dependent
+    weight_column: ''
+    aliases:
+    - 3g voice
+    - cs traffic 3g erl
+    - irancell
+    - mtn
+    - mtn irancell
+    - umts erlang
+    - ارلنگ 3g
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 25432
+      min: 1443.7939
+      max: 188856.6556
+      mean: 24060.0648
+  - name: volte_traffic_erl
+    physical_column: volte_traffic_erl
+    source_column: Erlang_VoLTE
+    description: MTN Irancell VoLTE (4G voice, QCI1) traffic, Erlang.
+    family: traffic_volume
+    unit: erlang
+    default_aggregation: sum
+    better_when: context_dependent
+    weight_column: ''
+    aliases:
+    - 4g voice
+    - irancell
+    - mtn
+    - mtn irancell
+    - volte
+    - volte traffic erl
+    - ارلنگ volte
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    - ولت
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 25432
+      min: 3792.9564
+      max: 472386.4842
+      mean: 57213.7483
+  - name: payload_total_gb
+    physical_column: payload_total_gb
+    source_column: Payload Total
+    description: MTN Irancell total data payload = 2G + 3G + 4G FDD + 4G TDD + 5G, GB.
+    family: traffic_volume
+    unit: GB
+    default_aggregation: sum
+    better_when: context_dependent
+    weight_column: ''
+    aliases:
+    - data traffic
+    - irancell
+    - mtn
+    - mtn irancell
+    - payload total
+    - payload total gb
+    - ps traffic
+    - total payload
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    - ترافیک دیتا
+    - پیلود کل
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 25432
+      min: 3922.2574
+      max: 686274.2626
+      mean: 74996.2433
+  - name: payload_2g_gb
+    physical_column: payload_2g_gb
+    source_column: PAYLOAD_TOTAL_GBYTE_2G
+    description: MTN Irancell 2G (GPRS/EDGE) payload, GB.
+    family: traffic_volume
+    unit: GB
+    default_aggregation: sum
+    better_when: context_dependent
+    weight_column: ''
+    aliases:
+    - 2g payload
+    - irancell
+    - mtn
+    - mtn irancell
+    - payload 2g gb
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    - پیلود 2g
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 25432
+      min: 11.0948
+      max: 1693.4866
+      mean: 218.1701
+    valid_range:
+    - 0.0
+    - 5000.0
+  - name: payload_3g_gb
+    physical_column: payload_3g_gb
+    source_column: Payload_Total_GByte_3G
+    description: MTN Irancell 3G (HSPA) payload, GB.
+    family: traffic_volume
+    unit: GB
+    default_aggregation: sum
+    better_when: context_dependent
+    weight_column: ''
+    aliases:
+    - 3g payload
+    - irancell
+    - mtn
+    - mtn irancell
+    - payload 3g gb
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    - پیلود 3g
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 25432
+      min: 154.9363
+      max: 24660.9333
+      mean: 3068.0143
+  - name: payload_4g_fdd_gb
+    physical_column: payload_4g_fdd_gb
+    source_column: Payload_PDCP_Total_Gbyte_FDD
+    description: MTN Irancell 4G FDD (mobile phones) PDCP payload, GB. 'MTN Mobile' payload.
+    family: traffic_volume
+    unit: GB
+    default_aggregation: sum
+    better_when: context_dependent
+    weight_column: ''
+    aliases:
+    - 4g payload
+    - fdd payload
+    - irancell
+    - lte payload
+    - mobile payload
+    - mtn
+    - mtn irancell
+    - payload 4g fdd gb
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    - پیلود 4g
+    - پیلود موبایل
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 25432
+      min: 2762.2224
+      max: 482455.8098
+      mean: 54047.1985
+  - name: payload_4g_tdd_gb
+    physical_column: payload_4g_tdd_gb
+    source_column: Payload_PDCP_Total_GByte_TDD
+    description: MTN Irancell 4G TDD (fixed-wireless modems / TD-LTE) PDCP payload, GB. 'MTN Modem' payload.
+    family: traffic_volume
+    unit: GB
+    default_aggregation: sum
+    better_when: context_dependent
+    weight_column: ''
+    aliases:
+    - irancell
+    - modem payload
+    - mtn
+    - mtn irancell
+    - payload 4g tdd gb
+    - td-lte
+    - tdd payload
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    - پیلود tdd
+    - پیلود مودم
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 25432
+      min: 771.0119
+      max: 124693.2776
+      mean: 14862.8761
+  - name: payload_4g_gb
+    physical_column: payload_4g_gb
+    source_column: computed
+    description: MTN Irancell total 4G payload = FDD + TDD, GB (computed at load).
+    family: traffic_volume
+    unit: GB
+    default_aggregation: sum
+    better_when: context_dependent
+    weight_column: ''
+    aliases:
+    - 4g traffic
+    - irancell
+    - mtn
+    - mtn irancell
+    - payload 4g
+    - payload 4g gb
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    - ترافیک 4g
+    - پیلود کل 4g
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 25432
+      min: 3533.2343
+      max: 606051.8866
+      mean: 68910.0746
+  - name: payload_5g_gb
+    physical_column: payload_5g_gb
+    source_column: Payload_RLC_Total_GBYTE_5G
+    description: MTN Irancell 5G NR (RLC) payload, GB.
+    family: traffic_volume
+    unit: GB
+    default_aggregation: sum
+    better_when: context_dependent
+    weight_column: ''
+    aliases:
+    - 5g payload
+    - irancell
+    - mtn
+    - mtn irancell
+    - nr payload
+    - payload 5g gb
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    - پیلود 5g
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 10007
+      min: 222.992
+      max: 61631.2646
+      mean: 7115.9388
+  - name: dl_user_thr_4g_fdd_kbps
+    physical_column: dl_user_thr_4g_fdd_kbps
+    source_column: Throughput_UE_QCI9_DL_kbps_FDD
+    description: MTN Irancell 4G FDD average DL user throughput (UE, QCI9), kbps. Same as 'Throughput_4G_kbs' and
+      'MTN Mobile Throughput'. Divide by 1000 for Mbps.
+    family: user_throughput
+    unit: kbps
+    default_aggregation: weighted_average_preferred
+    better_when: higher
+    weight_column: payload_4g_fdd_gb
+    aliases:
+    - 4g throughput
+    - dl user thr 4g fdd kbps
+    - download speed
+    - irancell
+    - lte throughput
+    - mobile throughput
+    - mtn
+    - mtn irancell
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    - تروپوت 4g
+    - سرعت 4g
+    - سرعت دانلود
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 24745
+      min: 12961.9366
+      max: 27771.955
+      mean: 19536.4575
+  - name: dl_user_thr_4g_tdd_kbps
+    physical_column: dl_user_thr_4g_tdd_kbps
+    source_column: Throughput_UE_QCI9_DL_kbps_TDD
+    description: MTN Irancell 4G TDD average DL user throughput (QCI9), kbps = 'MTN Modem Throughput'.
+    family: user_throughput
+    unit: kbps
+    default_aggregation: weighted_average_preferred
+    better_when: higher
+    weight_column: payload_4g_tdd_gb
+    aliases:
+    - dl user thr 4g tdd kbps
+    - irancell
+    - modem throughput
+    - mtn
+    - mtn irancell
+    - tdd throughput
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    - تروپوت tdd
+    - سرعت مودم
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 24627
+      min: 8184.8428
+      max: 17378.8397
+      mean: 12115.155
+  - name: dl_thr_2g_kbps
+    physical_column: dl_thr_2g_kbps
+    source_column: Throughput_2G
+    description: MTN Irancell 2G (EDGE) DL throughput, kbps.
+    family: user_throughput
+    unit: kbps
+    default_aggregation: weighted_average_preferred
+    better_when: higher
+    weight_column: payload_2g_gb
+    aliases:
+    - 2g throughput
+    - dl thr 2g kbps
+    - edge throughput
+    - irancell
+    - mtn
+    - mtn irancell
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 25432
+      min: 85.4936
+      max: 140.8702
+      mean: 110.2838
+  - name: dl_thr_3g_hsdpa_kbps
+    physical_column: dl_thr_3g_hsdpa_kbps
+    source_column: Throughput_HS_DC_NodeB_kbps_3G
+    description: MTN Irancell 3G HSDPA (incl. DC) DL throughput per NodeB, kbps.
+    family: user_throughput
+    unit: kbps
+    default_aggregation: weighted_average_preferred
+    better_when: higher
+    weight_column: payload_3g_gb
+    aliases:
+    - 3g throughput
+    - dl thr 3g hsdpa kbps
+    - hsdpa throughput
+    - irancell
+    - mtn
+    - mtn irancell
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    - سرعت 3g
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 24681
+      min: 2346.8477
+      max: 4508.4514
+      mean: 3371.9485
+  - name: dl_cell_mac_thr_5g_kbps
+    physical_column: dl_cell_mac_thr_5g_kbps
+    source_column: Throughput_Cell_MAC_DL_Kbps_5G
+    description: MTN Irancell 5G cell MAC DL throughput (cell level, not per user), kbps.
+    family: cell_throughput
+    unit: kbps
+    default_aggregation: weighted_average_preferred
+    better_when: higher
+    weight_column: payload_5g_gb
+    aliases:
+    - 5g throughput
+    - dl cell mac thr 5g kbps
+    - irancell
+    - mtn
+    - mtn irancell
+    - nr throughput
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    - تروپوت 5g
+    - سرعت 5g
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 10007
+      min: 161912.2374
+      max: 304412.8882
+      mean: 230574.834
+  coverage:
+    date_from: '2024-07-23'
+    date_to: '2026-10-24'
+    distinct_days: 822
+    row_count: 25432
+    province_values:
+    - Alborz
+    - Ardebil
+    - Bushehr
+    - Chahar Mahal Va Bakhtiari
+    - East Azarbaijan
+    - Esfahan
+    - Fars
+    - Gilan
+    - Golestan
+    - Hamedan
+    - Hormozgan
+    - Ilam
+    - Kerman
+    - Kermanshah
+    - Khorasan Razavi
+    - Khuzestan
+    - Kohgiluyeh Va Boyer Ahmad
+    - Kordestan
+    - Lorestan
+    - Markazi
+    - Mazandaran
+    - North Khorasan
+    - Qazvin
+    - Qom
+    - Semnan
+    - Sistan Va Baluchestan
+    - South Khorasan
+    - Tehran
+    - West Azarbaijan
+    - Yazd
+    - Zanjan
+    missing_days:
+    - '2025-12-03'
+    - '2026-07-30'
+    flagged_rows: 146
+- id: operator_compare_daily
+  database_schema: telecom
+  database_table: operator_compare_daily
+  physical_table: telecom.operator_compare_daily
+  source:
+    workbook: MTN.xlsx
+  description: 'Daily benchmark of MTN Irancell vs MCI per province and nationally: total payload (PB), CS voice
+    traffic (MErlang) and LTE DL user throughput (Mb/s).'
+  technology: multi_technology
+  domain: operator_benchmark
+  vendor: multi_vendor
+  operator: MTN Irancell vs MCI
+  entity_grain: province
+  time_grain: day
+  entity_key:
+  - province
+  analysis_notes:
+  - 'OPERATOR COMPARISON: MTN Irancell (columns mtn_*) vs MCI / Hamrah-e Aval (columns mci_*), one row per province
+    per day; province ''Iran'' (is_national = 1) is the operator''s national total.'
+  - 'National values: use the is_national = 1 row for payload and Erlang. It has NO throughput: national throughput
+    = payload-weighted average of the provinces (is_national = 0).'
+  - 'Weighted throughput over provinces or days: SUM(thr*w)/NULLIF(SUM(CASE WHEN thr IS NOT NULL THEN w END),0);
+    w = mtn_mobile_payload_pb for mtn_mobile_dl_thr_mbps, mtn_modem_payload_tb for mtn_modem_dl_thr_mbps, mci_payload_total_pb
+    for mci_dl_thr_mbps. ~3.5% of rows have NULL throughput: never count their weight.'
+  - Never add the is_national row to province rows. Province rankings use is_national = 0.
+  - 'Like-for-like: total payload mtn_payload_total_pb vs mci_payload_total_pb; voice mtn_cs_traffic_merl vs mci_cs_traffic_merl;
+    throughput mtn_mobile_dl_thr_mbps vs mci_dl_thr_mbps (both LTE DL user throughput; MCI has no technology or
+    mobile/modem split). MTN modem (TDD) payload/throughput have no MCI equivalent.'
+  - 'Units: PB = 1,000,000 GB, TB = 1,000 GB, MErlang = 1,000,000 Erlang. mtn_modem_payload_tb is TB, the other
+    payloads PB: divide TB by 1000 before mixing with PB.'
+  - Share of the two-operator market = 100*SUM(mtn)/NULLIF(SUM(mtn)+SUM(mci),0); ratio MTN/MCI = SUM(mtn)/NULLIF(SUM(mci),0).
+    Aggregate to the requested period/region first, then divide.
+  - 'Leader per province: compare the two columns of the same row/period; difference = mtn - mci (compute in SQL).'
+  - 'Charts: MTN Irancell = yellow, MCI = blue (applied automatically to mtn_*/mci_* columns).'
+  - 'quality_flag (NULL = clean): partial_day (province missing that day), mtn_/mci_low_outlier and mtn_/mci_high_outlier
+    (below 0.35x / above 3x the province''s 15-day median: partial collection or a real event, e.g. 2025-11-17 when
+    both operators dropped in all provinces). Use quality_flag IS NULL for rankings, averages and normal-day trends
+    and say how many rows were excluded; keep flagged days when the user asks about that date or about outages.'
+  - 'Cross-check: MCI values equal the MCI tables (mci_payload_total_pb ~ (2G+3G+4G+5G GB in dbo.IRAN_PS_Province_Daily)/1e6;
+    mci_dl_thr_mbps = its 4G_User_Throughput_DL_Mbps_Province).'
+  dimensions:
+  - name: date
+    physical_column: date
+    source_column: time/Date
+    semantic_role: time
+    description: Day (date, no time part).
+  - name: province
+    physical_column: province
+    source_column: element/Province
+    semantic_role: province
+    description: Province, catalog English spelling (Tehran, Esfahan, Khorasan Razavi, South Khorasan, ...).
+  - name: province_fa
+    physical_column: province_fa
+    source_column: '-'
+    semantic_role: province_name_fa
+    description: Persian province name.
+  - name: province_code
+    physical_column: province_code
+    source_column: '-'
+    semantic_role: province_code
+    description: Two-letter province code (TH, ES, KH, ...).
+  - name: province_source
+    physical_column: province_source
+    source_column: element/Province
+    semantic_role: province_source_spelling
+    description: Spelling in the workbook (ESFEHAN, KHORASAN JONOBI, SISTAN&BALOCHESTAN, Country, unknown).
+  - name: is_national
+    physical_column: is_national
+    source_column: Province='Country'
+    semantic_role: national_flag
+    description: 1 = national total row (province 'Iran'), 0 = province row.
+  - name: quality_flag
+    physical_column: quality_flag
+    source_column: '-'
+    semantic_role: quality_flag
+    description: NULL when clean; comma-separated data quality flags otherwise.
+  metrics:
+  - name: mtn_payload_total_pb
+    physical_column: mtn_payload_total_pb
+    source_column: Total MTN Payload(PB)
+    description: MTN Irancell total data payload (all technologies, incl. TDD modems), PB (1 PB = 1,000,000 GB).
+    family: traffic_volume
+    unit: PB
+    default_aggregation: sum
+    better_when: context_dependent
+    weight_column: ''
+    aliases:
+    - irancell
+    - mtn
+    - mtn irancell
+    - mtn payload total pb
+    - payload
+    - total payload
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    - ترافیک دیتا
+    - پیلود
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 26254
+      min: 0.0039
+      max: 3.1736
+      mean: 0.1453
+  - name: mtn_mobile_payload_pb
+    physical_column: mtn_mobile_payload_pb
+    source_column: MTN Mobile Payload(PB)
+    description: MTN Irancell payload without TDD modems (= total - TDD), PB.
+    family: traffic_volume
+    unit: PB
+    default_aggregation: sum
+    better_when: context_dependent
+    weight_column: ''
+    aliases:
+    - irancell
+    - mobile payload
+    - mtn
+    - mtn irancell
+    - mtn mobile payload pb
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    - پیلود موبایل
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 26254
+      min: 0.0032
+      max: 2.6022
+      mean: 0.1165
+  - name: mtn_modem_payload_tb
+    physical_column: mtn_modem_payload_tb
+    source_column: MTN Modem Payload(TB)
+    description: MTN Irancell 4G TDD (modem / TD-LTE) payload, TB (1 TB = 1,000 GB). No MCI equivalent.
+    family: traffic_volume
+    unit: TB
+    default_aggregation: sum
+    better_when: context_dependent
+    weight_column: ''
+    aliases:
+    - irancell
+    - modem payload
+    - mtn
+    - mtn irancell
+    - mtn modem payload tb
+    - tdd
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    - پیلود مودم
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 26254
+      min: 0.771
+      max: 573.5639
+      mean: 28.7951
+  - name: mci_payload_total_pb
+    physical_column: mci_payload_total_pb
+    source_column: MCI Payload(PB)
+    description: MCI (Hamrah-e Aval) total data payload, all technologies (2G+3G+4G+5G), PB.
+    family: traffic_volume
+    unit: PB
+    default_aggregation: sum
+    better_when: context_dependent
+    weight_column: ''
+    aliases:
+    - hamrah
+    - hamrah aval
+    - hamrahe aval
+    - mci
+    - mci payload total pb
+    - payload
+    - total payload
+    - ام سی آی
+    - ترافیک دیتا
+    - همراه
+    - همراه اول
+    - همراه‌اول
+    - پیلود
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 26254
+      min: 0.0064
+      max: 3.8492
+      mean: 0.1716
+  - name: mtn_cs_traffic_merl
+    physical_column: mtn_cs_traffic_merl
+    source_column: MTN Traffic (MErlang)
+    description: MTN Irancell total CS voice traffic (2G+3G+VoLTE), million Erlang.
+    family: traffic_volume
+    unit: MErlang
+    default_aggregation: sum
+    better_when: context_dependent
+    weight_column: ''
+    aliases:
+    - cs traffic
+    - erlang
+    - irancell
+    - mtn
+    - mtn cs traffic merl
+    - mtn irancell
+    - voice
+    - ارلنگ
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    - ترافیک صوتی
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 26254
+      min: 0.0096
+      max: 5.1518
+      mean: 0.2973
+  - name: mci_cs_traffic_merl
+    physical_column: mci_cs_traffic_merl
+    source_column: MCI Traffic (MErlang)
+    description: MCI total CS voice traffic, million Erlang.
+    family: traffic_volume
+    unit: MErlang
+    default_aggregation: sum
+    better_when: context_dependent
+    weight_column: ''
+    aliases:
+    - cs traffic
+    - erlang
+    - hamrah
+    - hamrah aval
+    - hamrahe aval
+    - mci
+    - mci cs traffic merl
+    - voice
+    - ارلنگ
+    - ام سی آی
+    - ترافیک صوتی
+    - همراه
+    - همراه اول
+    - همراه‌اول
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 26254
+      min: 0.0141
+      max: 7.102
+      mean: 0.4061
+  - name: mtn_mobile_dl_thr_mbps
+    physical_column: mtn_mobile_dl_thr_mbps
+    source_column: MTN Mobile Throughput(Mb/s)
+    description: MTN Irancell 4G FDD (mobile) average DL user throughput, Mb/s. Compare with mci_dl_thr_mbps.
+    family: user_throughput
+    unit: Mbps
+    default_aggregation: weighted_average_preferred
+    better_when: higher
+    weight_column: mtn_mobile_payload_pb
+    aliases:
+    - download speed
+    - irancell
+    - lte throughput
+    - mtn
+    - mtn irancell
+    - mtn mobile dl thr mbps
+    - throughput
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    - تروپوت
+    - سرعت
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 24745
+      min: 12.9619
+      max: 27.772
+      mean: 19.5365
+  - name: mtn_modem_dl_thr_mbps
+    physical_column: mtn_modem_dl_thr_mbps
+    source_column: MTN Modem Throughput(Mb/s)
+    description: MTN Irancell 4G TDD (modem) average DL user throughput, Mb/s. No MCI equivalent.
+    family: user_throughput
+    unit: Mbps
+    default_aggregation: weighted_average_preferred
+    better_when: higher
+    weight_column: mtn_modem_payload_tb
+    aliases:
+    - irancell
+    - modem throughput
+    - mtn
+    - mtn irancell
+    - mtn modem dl thr mbps
+    - tdd throughput
+    - ام تی ان
+    - ایران سل
+    - ایرانسل
+    - سرعت مودم
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 24627
+      min: 8.1848
+      max: 17.3788
+      mean: 12.1152
+  - name: mci_dl_thr_mbps
+    physical_column: mci_dl_thr_mbps
+    source_column: MCI Throughput(Mb/s)
+    description: MCI 4G (LTE) average DL user throughput, Mb/s. MCI reports ONE LTE throughput (no FDD/TDD or mobile/modem
+      split); it equals 4G_User_Throughput_DL_Mbps_Province in dbo.IRAN_PS_Province_Daily.
+    family: user_throughput
+    unit: Mbps
+    default_aggregation: weighted_average_preferred
+    better_when: higher
+    weight_column: mci_payload_total_pb
+    aliases:
+    - download speed
+    - hamrah
+    - hamrah aval
+    - hamrahe aval
+    - lte throughput
+    - mci
+    - mci dl thr mbps
+    - throughput
+    - ام سی آی
+    - تروپوت
+    - سرعت
+    - همراه
+    - همراه اول
+    - همراه‌اول
+    storage_type: float
+    quality_flags: []
+    profile:
+      non_null_rows: 24619
+      min: 10.0606
+      max: 23.0745
+      mean: 15.2199
+  coverage:
+    date_from: '2024-07-23'
+    date_to: '2026-10-24'
+    distinct_days: 822
+    row_count: 26254
+    province_values:
+    - Alborz
+    - Ardebil
+    - Bushehr
+    - Chahar Mahal Va Bakhtiari
+    - East Azarbaijan
+    - Esfahan
+    - Fars
+    - Gilan
+    - Golestan
+    - Hamedan
+    - Hormozgan
+    - Ilam
+    - Iran
+    - Kerman
+    - Kermanshah
+    - Khorasan Razavi
+    - Khuzestan
+    - Kohgiluyeh Va Boyer Ahmad
+    - Kordestan
+    - Lorestan
+    - Markazi
+    - Mazandaran
+    - North Khorasan
+    - Qazvin
+    - Qom
+    - Semnan
+    - Sistan Va Baluchestan
+    - South Khorasan
+    - Tehran
+    - West Azarbaijan
+    - Yazd
+    - Zanjan
+    missing_days:
+    - '2025-12-03'
+    - '2026-07-30'
+    flagged_rows: 291

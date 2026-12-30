@@ -1,0 +1,36 @@
+# Verified questions (👍 in the UI). Hand edits are fine: delete an item to forget it.
+items:
+- id: f30a7e027b
+  question: Which vendors serve Tehran?
+  language: en
+  mode: standard
+  headline: '**Three vendors serve Tehran in the MCI network: Ericsson (dominant), Huawei (second largest) and Nokia
+    (small footprint).**'
+  sql: '-- q3: Count distinct cells per vendor and technology in Tehran
+
+    SELECT ''2G'' AS [technology], ''Ericsson'' AS [vendor], COUNT(DISTINCT [cell]) AS [cells] FROM telecom.rd2_ericsson_cell_daily
+    WHERE [province] = ''Tehran'' UNION ALL SELECT ''2G'', ''Huawei'', COUNT(DISTINCT [cell]) FROM telecom.rd2_huawei_cell_daily
+    WHERE [province] = ''Tehran'' UNION ALL SELECT ''2G'', ''Nokia'', COUNT(DISTINCT [seg]) FROM telecom.rd2_nokia_seg_daily
+    WHERE [province] = ''Tehran'' UNION ALL SELECT ''3G'', ''Ericsson'', COUNT(DISTINCT [elementid1]) FROM telecom.ericsson_rd3_cell_daily
+    WHERE [province] = ''Tehran'' UNION ALL SELECT ''3G'', ''Huawei'', COUNT(DISTINCT [elementid1]) FROM telecom.huawei_rd3_cell_daily
+    WHERE [province] = ''Tehran'' UNION ALL SELECT ''3G'', ''Nokia'', COUNT(DISTINCT [elementid1]) FROM telecom.nokia_rd3_cell_daily
+    WHERE [province] = ''Tehran'' UNION ALL SELECT ''4G'', ''Ericsson'', COUNT(DISTINCT [enodeb]) FROM telecom.ericsson_cell_info_daily
+    WHERE [province] = ''Tehran'' UNION ALL SELECT ''4G'', ''Huawei'', COUNT(DISTINCT [enodeb]) FROM telecom.huawei_cell_info_daily
+    WHERE [province] = ''Tehran'' UNION ALL SELECT ''4G'', ''Nokia'', COUNT(DISTINCT [elementid1]) FROM telecom.nokia_cell_info_daily
+    WHERE [province] = ''Tehran'' UNION ALL SELECT ''5G'', ''Ericsson'', COUNT(DISTINCT [elementid1]) FROM telecom.ericsson_5g_daily
+    WHERE [province] = ''Tehran'' UNION ALL SELECT ''5G'', ''Huawei'', COUNT(DISTINCT [elementid1]) FROM telecom.huawei_5g_daily
+    WHERE [province] = ''Tehran'''
+  approved_by: local-user
+  approved_at: '2026-10-27T11:48:01'
+- id: 585bd5f991
+  question: ترافیک روزانه تهران MCI
+  language: fa
+  mode: standard
+  headline: '**ترافیک روزانه دیتای استان تهران (MCI) در ۱۴ روز اخیر بین ۷٫۸۶ تا ۸٫۸۴ پتابایت در نوسان بوده و آخرین
+    مقدار ثبت‌شده (۱۷ اکتبر ۲۰۲۶) برابر ۸٫۴۴ پتابایت است.**'
+  sql: '-- q1: ترافیک روزانه تهران MCI
+
+    SELECT [date],[mci_payload_total_pb],[mci_cs_traffic_merl],[mci_dl_thr_mbps] FROM telecom.operator_compare_daily
+    WHERE [is_national]=0 AND [province]=''Tehran'' AND [quality_flag] IS NULL ORDER BY [date] DESC'
+  approved_by: local-user
+  approved_at: '2026-10-27T11:53:44'

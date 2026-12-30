@@ -1,0 +1,194 @@
+# KPI source routing — hand-maintained semantic rules (not generated; edit freely).
+#
+# Read by search_kpis (src/semantic/routing.py) on every question. When a question is about
+# PROVINCES or the whole COUNTRY and a route below matches its KPI, the tool prints a
+# "SOURCE ROUTING" block first and ranks sector/cell vendor tables down: province KPIs come from
+# the province tables, never from re-aggregating per-vendor sector/cell counters.
+#
+# A route matches when:   question level = province (and no detail word)
+#                         + one of `families` was detected (FAMILY_TERMS in src/semantic/telecom.py)
+#                         + the question's technology is in `technologies` ("" = none named)
+#                         + the operator is `operator` (no operator named = MCI)
+#                         + `terms` (if given) appear and `exclude_terms` do not.
+# Date ranges are added automatically from the catalog / database.
+
+levels:
+  province:   # the question is about provinces or the whole country
+    [استان, استانها, استانی, کشور, کشوری, کل کشور, سراسر, سراسری, ملی, ایران,
+     province, provinces, provincial, national, nationwide, country, iran]
+  detail:     # a finer level or a vendor split was asked: sector/cell tables are right
+    [سکتور, سلول, سایت, شهر, باند, لایه, وندور, اریکسون, هواوی, نوکیا, ساعت پرترافیک, ساعت پر ترافیک,
+     sector, sectors, cell, cells, site, sites, city, cities, enodeb, gnodeb, rnc, bsc, band, layer,
+     vendor, ericsson, huawei, nokia, busy hour, bh, prb, cqi]
+
+operators:
+  MTN Irancell: [irancell, ایرانسل, ایران سل, mtn, ام تی ان]
+  MCI: [mci, hamrah, hamrah aval, همراه اول, همراه, ام سی آی]
+default_operator: MCI
+# "همراه با ..." means "together with", not the operator
+operator_false_friends: [همراه با]
+
+voice_terms: &voice [erlang, erlangs, ارلنگ, ارلانگ, voice, صوت, صوتی, مکالمه, cs traffic, volte]
+
+routes:
+  # ---------------- MCI ----------------
+  - kpi: MCI 4G DL user throughput
+    operator: MCI
+    families: [user_throughput]
+    technologies: ["4G", ""]
+    sources:
+      - table: telecom.operator_compare_daily
+        column: mci_dl_thr_mbps
+        unit: Mbps
+        weight: mci_payload_total_pb
+        filter: "[is_national] = 0 for provinces (the national row has no throughput); [quality_flag] IS NULL"
+        note: longest and newest series; preferred
+      - table: dbo.IRAN_PS_Province_Daily
+        column: 4G_User_Throughput_DL_Mbps_Province
+        unit: Mbps
+        weight: 4G_Total_Data_Traffic_GB_Province
+        note: same KPI (99.7 % identical) but a shorter period; use when 4G payload is needed in the same query
+
+  - kpi: MCI 5G DL user throughput
+    operator: MCI
+    families: [user_throughput]
+    technologies: ["5G"]
+    sources:
+      - table: dbo.IRAN_PS_Province_Daily
+        column: 5G_Downlink_User_Throughput_Mbps_Province
+        unit: Mbps
+        weight: 5G_Total_Data_Traffic_GB_Province
+
+  - kpi: MCI total data payload
+    operator: MCI
+    families: [traffic_volume, traffic_mix]
+    technologies: [""]
+    exclude_terms: *voice
+    sources:
+      - table: telecom.operator_compare_daily
+        column: mci_payload_total_pb
+        unit: PB
+        filter: "[is_national] = 1 for the national total, 0 for provinces (never add both)"
+        note: preferred
+      - table: dbo.IRAN_PS_Province_Daily
+        column: "2G_Payload_Total_Prov + 3G_data_traffic_GB_Porv + 4G_Total_Data_Traffic_GB_Province + 5G_Total_Data_Traffic_GB_Province"
+        unit: GB
+        note: per-technology split (shorter period)
+
+  - kpi: MCI data payload per technology
+    operator: MCI
+    families: [traffic_volume, traffic_mix]
+    technologies: ["2G", "3G", "4G", "5G"]
+    exclude_terms: *voice
+    sources:
+      - table: dbo.IRAN_PS_Province_Daily
+        column: "2G_Payload_Total_Prov | 3G_data_traffic_GB_Porv | 4G_Total_Data_Traffic_GB_Province | 5G_Total_Data_Traffic_GB_Province"
+        unit: GB
+
+  - kpi: MCI CS voice traffic
+    operator: MCI
+    families: [traffic_volume]
+    technologies: ["", "2G", "3G", "4G"]
+    terms: *voice
+    sources:
+      - table: telecom.operator_compare_daily
+        column: mci_cs_traffic_merl
+        unit: MErlang
+        filter: "[is_national] = 1 for the national total, 0 for provinces"
+
+  # ---------------- MTN Irancell ----------------
+  - kpi: MTN Irancell 4G DL user throughput
+    operator: MTN Irancell
+    families: [user_throughput]
+    technologies: ["4G", ""]
+    sources:
+      - table: telecom.operator_compare_daily
+        column: mtn_mobile_dl_thr_mbps
+        unit: Mbps
+        weight: mtn_mobile_payload_pb
+        filter: "[is_national] = 0 (the national row has no throughput)"
+        note: phones (FDD), like-for-like with MCI; preferred for comparisons
+      - table: telecom.mtn_province_daily
+        column: dl_user_thr_4g_fdd_kbps
+        unit: kbps (/1000 = Mbps)
+        weight: payload_4g_fdd_gb
+        note: modems (TD-LTE) are dl_user_thr_4g_tdd_kbps; only when the user asks for TDD/modem
+
+  - kpi: MTN Irancell 2G/3G/5G throughput
+    operator: MTN Irancell
+    families: [user_throughput, cell_throughput]
+    technologies: ["2G", "3G", "5G"]
+    sources:
+      - table: telecom.mtn_province_daily
+        column: "dl_thr_2g_kbps | dl_thr_3g_hsdpa_kbps | dl_cell_mac_thr_5g_kbps (5G is CELL MAC throughput, not user)"
+        unit: kbps
+        weight: payload of the same technology
+
+  - kpi: MTN Irancell data payload
+    operator: MTN Irancell
+    families: [traffic_volume, traffic_mix]
+    technologies: ["", "2G", "3G", "4G", "5G"]
+    exclude_terms: *voice
+    sources:
+      - table: telecom.mtn_province_daily
+        column: "payload_total_gb | payload_2g_gb | payload_3g_gb | payload_4g_fdd_gb | payload_4g_tdd_gb | payload_5g_gb"
+        unit: GB
+        note: per technology; exclude province 'Unknown' from national sums
+      - table: telecom.operator_compare_daily
+        column: mtn_payload_total_pb
+        unit: PB
+        note: total only; preferred when compared with MCI
+
+  - kpi: MTN Irancell CS voice traffic
+    operator: MTN Irancell
+    families: [traffic_volume]
+    technologies: ["", "2G", "3G", "4G"]
+    terms: *voice
+    sources:
+      - table: telecom.mtn_province_daily
+        column: "cs_traffic_total_erl | cs_traffic_2g_erl | cs_traffic_3g_erl | volte_traffic_erl"
+        unit: Erlang
+      - table: telecom.operator_compare_daily
+        column: mtn_cs_traffic_merl
+        unit: MErlang
+        note: preferred when compared with MCI
+
+# ---------------------------------------------------------------------------------------------
+# Table cards: printed once per table after the routes, so straightforward questions are answered
+# with ONE query and no describe_table. `notes` = what the agent must know; `recipes` = verified
+# SQL patterns (replace <...>). All three tables use the same English province spellings
+# (Tehran, Esfahan, Khorasan Razavi, Kohgiluyeh Va Boyer Ahmad, Sistan Va Baluchestan, ...).
+tables:
+  telecom.mtn_province_daily:
+    notes:
+      - MTN Irancell only. One row per [date] x [province] (English spelling; Persian in [province_fa]).
+      - Units GB, Erlang, kbps (divide throughput by 1000 in SQL and name the column ..._mbps).
+      - National = SUM over provinces WHERE [province] <> 'Unknown'. No national row in this table.
+      - "[quality_flag] IS NULL = clean day; exclude flagged rows from totals, averages and rankings unless the user asks about that date."
+    recipes:
+      - "latest day of one province: SELECT [date],[payload_total_gb] FROM telecom.mtn_province_daily WHERE [province]='<P>' AND [date]=(SELECT MAX([date]) FROM telecom.mtn_province_daily WHERE [payload_total_gb] IS NOT NULL)"
+      - "technology share over a period: 100.0*SUM([payload_5g_gb])/NULLIF(SUM([payload_total_gb]),0) WHERE [date] BETWEEN <d1> AND <d2> AND [province]<>'Unknown' AND [quality_flag] IS NULL"
+      - "weighted 4G throughput (Mbps): SUM([dl_user_thr_4g_fdd_kbps]*[payload_4g_fdd_gb])/NULLIF(SUM(CASE WHEN [dl_user_thr_4g_fdd_kbps] IS NOT NULL THEN [payload_4g_fdd_gb] END),0)/1000.0"
+      - "VoLTE share of voice: 100.0*SUM([volte_traffic_erl])/NULLIF(SUM([cs_traffic_total_erl]),0)"
+
+  telecom.operator_compare_daily:
+    notes:
+      - Both operators side by side. One row per [date] x [province]; [is_national]=1 is the national row (province 'Iran').
+      - Units PB (payload), MErlang (voice), Mbps (throughput). MTN mobile = FDD phones (like-for-like with MCI); MTN modem = TDD.
+      - National payload/voice = the [is_national]=1 row; never add it to province rows. National throughput is NULL there -> weight the province rows.
+      - "MCI throughput is LTE only; its newest day can be empty: use the latest day WITH values."
+    recipes:
+      - "provinces on the latest day: SELECT [province_fa],[mtn_payload_total_pb],[mci_payload_total_pb] FROM telecom.operator_compare_daily WHERE [is_national]=0 AND [date]=(SELECT MAX([date]) FROM telecom.operator_compare_daily WHERE [mci_payload_total_pb] IS NOT NULL)"
+      - "market share over a period: 100.0*SUM([mtn_payload_total_pb])/NULLIF(SUM([mtn_payload_total_pb])+SUM([mci_payload_total_pb]),0) WHERE [is_national]=1 AND [date] BETWEEN <d1> AND <d2>"
+      - "national weighted throughput: SUM([mci_dl_thr_mbps]*[mci_payload_total_pb])/NULLIF(SUM(CASE WHEN [mci_dl_thr_mbps] IS NOT NULL THEN [mci_payload_total_pb] END),0) WHERE [is_national]=0"
+      - "median across provinces (one day): SELECT DISTINCT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY [mci_dl_thr_mbps]) OVER () AS median_mbps FROM telecom.operator_compare_daily WHERE [is_national]=0 AND [date]=<d>"
+
+  dbo.IRAN_PS_Province_Daily:
+    notes:
+      - MCI only (all vendors), province daily HISTORY. Time column [Date]; province column [NE] (English spelling, no Persian column).
+      - Units GB (payload) and Mbps (throughput). No national row -> national = SUM over [NE]; national throughput = weighted by the same technology's payload.
+      - Column names start with digits: always bracket them, e.g. [4G_User_Throughput_DL_Mbps_Province].
+      - Its last day with throughput is older than its last date; use the latest day WITH values.
+    recipes:
+      - "province 4G throughput trend: SELECT [Date],[4G_User_Throughput_DL_Mbps_Province] FROM dbo.IRAN_PS_Province_Daily WHERE [NE]='<P>' ORDER BY [Date]"
+      - "MCI technology mix over a period: SUM([2G_Payload_Total_Prov]), SUM([3G_data_traffic_GB_Porv]), SUM([4G_Total_Data_Traffic_GB_Province]), SUM([5G_Total_Data_Traffic_GB_Province]) WHERE [Date] BETWEEN <d1> AND <d2>"

@@ -1,0 +1,115 @@
+version: 1
+status: draft
+
+database:
+  engine: sql_server
+  default_schema: dbo
+  description:
+    en: Telecom network performance data currently available to AI Data Analyst
+    fa: داده‌های عملکرد شبکه مخابراتی موجود در تحلیلگر داده
+
+dimensions:
+  date:
+    label: {en: Date, fa: تاریخ}
+    data_type: date
+  province:
+    label: {en: Province, fa: استان}
+    physical_column: NE
+  sector:
+    label: {en: Sector, fa: سکتور}
+    physical_column: SECTOR
+  vendor:
+    label: {en: Vendor, fa: وندور}
+    derived_from_table: true
+
+tables:
+  IRAN_PS_Province_Daily:
+    schema: dbo
+    scope: province
+    grain: {en: One row per province per day, fa: یک ردیف برای هر استان در هر روز}
+    natural_key: [Date, NE]
+    dimensions: [date, province]
+    date_column: Date
+  TH_H_LTE_Sec_Counter_Hourly:
+    schema: dbo
+    scope: sector
+    vendor: Huawei
+    grain: {en: One row per LTE sector per hour, fa: یک ردیف برای هر سکتور LTE در هر ساعت}
+    dimensions: [date, sector, vendor]
+    date_column: Date
+    entity_column: SECTOR
+  TH_E_LTE_Sec_Counter_Hourly:
+    schema: dbo
+    scope: sector
+    vendor: Ericsson
+    grain: {en: One row per LTE sector per hour, fa: یک ردیف برای هر سکتور LTE در هر ساعت}
+    dimensions: [date, sector, vendor]
+    date_column: Date
+    entity_column: SECTOR
+
+relationships:
+  - id: sector_vendor_union
+    type: union_compatible
+    tables: [TH_H_LTE_Sec_Counter_Hourly, TH_E_LTE_Sec_Counter_Hourly]
+    keys: [Date, SECTOR]
+    caveat: A sector appearing in both tables is counted once for network-level distinct counts.
+  - id: province_sector_scope
+    type: semantic_scope
+    from: IRAN_PS_Province_Daily.NE
+    to: [TH_H_LTE_Sec_Counter_Hourly, TH_E_LTE_Sec_Counter_Hourly]
+    constraint: Current sector tables cover Tehran LTE only; there is no physical province join key.
+
+kpis:
+  traffic_total:
+    label: {en: Total data traffic, fa: کل ترافیک دیتا}
+    table: IRAN_PS_Province_Daily
+    source_unit: GB
+    aggregation: sum
+    dimensions: [date, province]
+  traffic_4g:
+    label: {en: 4G data traffic, fa: ترافیک دیتای 4G}
+    table: IRAN_PS_Province_Daily
+    source_column: 4G_Total_Data_Traffic_GB_Province
+    source_unit: GB
+    aggregation: sum
+  traffic_5g:
+    label: {en: 5G data traffic, fa: ترافیک دیتای 5G}
+    table: IRAN_PS_Province_Daily
+    source_column: 5G_Total_Data_Traffic_GB_Province
+    source_unit: GB
+    aggregation: sum
+  throughput_4g:
+    label: {en: 4G DL user throughput, fa: سرعت دانلود کاربر 4G}
+    table: IRAN_PS_Province_Daily
+    source_column: 4G_User_Throughput_DL_Mbps_Province
+    source_unit: Mbps
+    aggregation: average
+  throughput_5g:
+    label: {en: 5G DL user throughput, fa: سرعت دانلود کاربر 5G}
+    table: IRAN_PS_Province_Daily
+    source_column: 5G_Downlink_User_Throughput_Mbps_Province
+    source_unit: Mbps
+    aggregation: average
+  sector_payload:
+    label: {en: LTE DL payload, fa: پیلود دانلود LTE}
+    tables: [TH_H_LTE_Sec_Counter_Hourly, TH_E_LTE_Sec_Counter_Hourly]
+    source_column: Total_DL_Payload_GB
+    source_unit: GB
+    aggregation: sum
+  sector_throughput:
+    label: {en: Weighted LTE DL throughput, fa: توان دانلود وزنی LTE}
+    tables: [TH_H_LTE_Sec_Counter_Hourly, TH_E_LTE_Sec_Counter_Hourly]
+    source_unit: Mbps
+    aggregation: weighted_ratio
+    numerator: THR_Num
+    denominator: THR_Den
+
+metrics:
+  distinct_sector_count:
+    label: {en: Distinct sector count, fa: تعداد سکتورهای یکتا}
+    scope: sector
+    expression: COUNT(DISTINCT SECTOR)
+    tables: [TH_H_LTE_Sec_Counter_Hourly, TH_E_LTE_Sec_Counter_Hourly]
+    aliases:
+      en: [how many sectors, sector count, number of cells]
+      fa: [چند سکتور, چنتا سکتور, تعداد سکتور, چندتا سلول]
